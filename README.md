@@ -50,3 +50,9 @@ python3 -m http.server 8000
 Un jeu de chantier dans `terrassement/index.html` (un seul fichier, sans dépendance) : en vue isométrique, on pilote une pelleteuse, un bulldozer et une niveleuse pour remodeler un terrain en blocs.
 Six chantiers à objectifs (plateforme de maison, rampe pour camions, canal d'irrigation, terrain de sport, bassin d'orage, grand chantier) plus un terrain libre.
 Chaque chantier se joue contre un budget : la terre creusée part en stock, la terre manquante s'achète et le surplus s'évacue, le tout noté de 1 à 3 étoiles.
+
+## Terrassement 3D 🏗️
+
+La version 3D, dans `terrassement-3d/index.html` (avec [three.js](https://threejs.org/) r128 chargé depuis cdnjs) : on conduit soi-même un bulldozer, une pelleteuse et un camion-benne sur un terrain déformable.
+La lame pousse la terre (levée, à niveau, qui creuse, ou guidée par GPS), la pelleteuse charge le camion, la benne déverse, et un ruisseau simulé coule selon le relief.
+Trois chantiers (plateforme, rampe pour le camion, détournement du ruisseau) et un terrain libre. Clavier (ZQSD/WASD) ou joystick tactile.
