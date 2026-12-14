@@ -44,3 +44,9 @@ Les modules JavaScript ne fonctionnent pas en ouvrant directement le fichier : i
 python3 -m http.server 8000
 # puis ouvrir http://localhost:8000
 ```
+
+## Terrassement 🚜
+
+Un jeu de chantier dans `terrassement/index.html` (un seul fichier, sans dépendance) : en vue isométrique, on pilote une pelleteuse, un bulldozer et une niveleuse pour remodeler un terrain en blocs.
+Six chantiers à objectifs (plateforme de maison, rampe pour camions, canal d'irrigation, terrain de sport, bassin d'orage, grand chantier) plus un terrain libre.
+Chaque chantier se joue contre un budget : la terre creusée part en stock, la terre manquante s'achète et le surplus s'évacue, le tout noté de 1 à 3 étoiles.
