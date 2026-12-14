@@ -56,3 +56,4 @@ Chaque chantier se joue contre un budget : la terre creusée part en stock, la t
 La version 3D, dans `terrassement-3d/index.html` (avec [three.js](https://threejs.org/) r128 chargé depuis cdnjs) : on conduit soi-même un bulldozer, une pelleteuse et un camion-benne sur un terrain déformable.
 La lame pousse la terre (levée, à niveau, qui creuse, ou guidée par GPS), la pelleteuse charge le camion, la benne déverse, et un ruisseau simulé coule selon le relief.
 Trois chantiers (plateforme, rampe pour le camion, détournement du ruisseau) et un terrain libre. Clavier (ZQSD/WASD) ou joystick tactile.
+Rendu low-poly : ciel avec nuages, herbe, fleurs et buissons qui disparaissent sous les engins, couches de sol (terre, argile, roche), traces de chenilles, chenilles animées, vérins hydrauliques, poussière, mottes et fumée, eau colorée selon la profondeur, mini-carte et réglage de qualité (haute / éco).
