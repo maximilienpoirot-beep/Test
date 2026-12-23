@@ -92,7 +92,7 @@ export function solveCstr(th: Thermo, rx: CompiledReaction[], inlet: StreamState
   return finish(T, e.xi, e.ok, roots);
 }
 
-export function reactorAlerts(th: Thermo, r: CstrOut, s: { P: number; force: ForcePhase }, Tin: number, Tmax: number): DiagnosticAlert[] {
+export function reactorAlerts(th: Thermo, r: CstrOut, s: Pick<CstrSpec, 'P' | 'force' | 'mode'>, Tin: number, Tmax: number): DiagnosticAlert[] {
   const out: DiagnosticAlert[] = [];
   if (!r.ok) out.push(alert('critique', 'RPA_NC', 'Le bilan du réacteur n\'a pas convergé.'));
   if (r.roots.length > 1) out.push(alert('attention', 'MULTIPLICITE', `${r.roots.length} régimes permanents possibles : ${r.roots.map((T) => `${(T - 273.15).toFixed(0)} °C`).join(', ')}. Une perturbation peut faire basculer le réacteur.`));
@@ -101,6 +101,6 @@ export function reactorAlerts(th: Thermo, r: CstrOut, s: { P: number; force: For
     const Pb = th.bubbleP(r.out.n, r.out.T);
     if (Pb > s.P) out.push(alert('attention', 'EBULLITION', `Pression de bulle de ${(Pb / 1e5).toFixed(1)} bar, supérieure à la pression du réacteur : le liquide bouillirait. Augmentez la pression ou le refroidissement.`));
   }
-  if (r.out.T - Tin > 150 && r.out.T <= Tmax) out.push(alert('attention', 'EXOTHERMIE', `Élévation de température de ${(r.out.T - Tin).toFixed(0)} K dans le réacteur.`));
+  if (s.mode !== 'isotherme' && r.out.T - Tin > 150 && r.out.T <= Tmax) out.push(alert('attention', 'EXOTHERMIE', `Élévation de température de ${(r.out.T - Tin).toFixed(0)} K dans le réacteur.`));
   return out;
 }

@@ -86,7 +86,7 @@ export const pump: UnitModel = {
       Pm = F * cp * s.T * (Math.pow(P2 / s.P, k) - 1);
       metrics.push(M('tau', 'Taux de compression', P2 / s.P, 'none'));
       if (P2 / s.P > 4) alerts.push(alert('attention', 'TAUX', 'Taux de compression supérieur à 4 : prévoyez plusieurs étages avec réfrigération intermédiaire.'));
-      if (s.beta < 1) alerts.push(alert('attention', 'GOUTTES', 'Gouttelettes à l\'aspiration du compresseur : placez un séparateur en amont.'));
+      if (s.beta < 0.999) alerts.push(alert('attention', 'GOUTTES', 'Gouttelettes à l\'aspiration du compresseur : placez un séparateur en amont.'));
     } else {
       const rho = th.rhoL(s.n);
       Pm = (s.QL + s.QV) * (P2 - s.P);

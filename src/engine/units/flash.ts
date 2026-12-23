@@ -36,12 +36,12 @@ export const flashVl: UnitModel = {
     if (level >= 0.95) alerts.push(alert('attention', 'NIVEAU', 'Volume insuffisant pour le temps de séjour liquide demandé.'));
     if (st.beta <= 0) alerts.push(alert('info', 'MONOPHASIQUE', 'Aucune vapeur : le mélange est sous son point de bulle.'));
     if (st.beta >= 1) alerts.push(alert('info', 'MONOPHASIQUE', 'Aucun liquide : le mélange est au-dessus de son point de rosée.'));
-    const Fz = s.n.reduce((a, b) => a + b, 0);
+    const Tb = th.bubbleT(s.n, P);
     return result({ vap, liq }, {
       Q: vap.H + liq.H - s.H,
       metrics: [
         M('beta', 'Fraction vapeur', st.beta, 'fraction'), M('T', 'Température', st.T, 'temperature'), M('Q', 'Puissance échangée', vap.H + liq.H - s.H, 'puissance'),
-        M('Tb', 'Point de bulle', Fz > 0 ? th.bubbleT(s.n, P) : 0, 'temperature'), M('u', 'Vitesse du gaz', u, 'vitesse'), M('umax', 'Vitesse limite', uMax, 'vitesse'),
+        ...(Tb > 151 && Tb < 1499 ? [M('Tb', 'Point de bulle', Tb, 'temperature')] : []), M('u', 'Vitesse du gaz', u, 'vitesse'), M('umax', 'Vitesse limite', uMax, 'vitesse'),
         M('ent', 'Liquide entraîné', ent, 'fraction'), M('hv', 'Charge hydrostatique', rhoL * G * level * Hb, 'perteCharge'),
       ],
       alerts, visual: { T: [st.T], level: both || st.beta === 0 ? level : 0, gas: st.beta, flood: both ? r : 0 },
