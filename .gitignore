@@ -4,3 +4,6 @@ dist/
 *.tsbuildinfo
 # Polycopiés et annales : documents protégés, jamais versionnés
 docs/cours/
+.env
+.env.*
+!.env.example

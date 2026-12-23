@@ -1,7 +1,7 @@
 /** Console du copilote : bouton-orbe, conversation, saisie. */
 import { useEffect, useRef, useState } from 'react';
 import { SendHorizontal, X } from 'lucide-react';
-import { submit } from '../../jarvis/session';
+import { checkOnline, submit } from '../../jarvis/session';
 import { suggestions } from '../../jarvis/localParser';
 import { useJarvis } from '../../jarvis/store';
 import { useApp } from '../../store';
@@ -22,14 +22,14 @@ function Thread() {
   );
 }
 export function JarvisConsole() {
-  const open = useJarvis((s) => s.open), setOpen = useJarvis((s) => s.setOpen), busy = useJarvis((s) => s.busy), holo = useScene((s) => s.holo), [text, setText] = useState(''), field = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (open) field.current?.focus(); }, [open]);
+  const open = useJarvis((s) => s.open), setOpen = useJarvis((s) => s.setOpen), busy = useJarvis((s) => s.busy), online = useJarvis((s) => s.online), holo = useScene((s) => s.holo), [text, setText] = useState(''), field = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (open) { field.current?.focus(); void checkOnline(); } }, [open]);
   const send = () => { const t = text; setText(''); void submit(t); };
   return (
     <div className={`copilot ${holo ? 'dark' : ''}`}>
       {open && (
         <section className="jpanel" aria-label="Copilote J.A.R.V.I.S.">
-          <header><b>J.A.R.V.I.S.</b><span className="grow" /><button type="button" className="icon" aria-label="Fermer le copilote" onClick={() => setOpen(false)}><X size={16} /></button></header>
+          <header><b>J.A.R.V.I.S.</b>{online !== null && <span className="jmode" title={online ? 'Les demandes libres passent par le proxy local, puis par l\'API Anthropic' : 'Les commandes courantes sont traitées sur cette machine. Pour les demandes libres : voir .env.example'}>{online ? 'IA connectée' : 'Mode local (sans clé API)'}</span>}<span className="grow" /><button type="button" className="icon" aria-label="Fermer le copilote" onClick={() => setOpen(false)}><X size={16} /></button></header>
           <Thread />
           <form onSubmit={(e) => { e.preventDefault(); send(); }}>
             <input ref={field} value={text} onChange={(e) => setText(e.target.value)} placeholder="Passe la purge à 10 %" aria-label="Commande" autoComplete="off" onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }} />
