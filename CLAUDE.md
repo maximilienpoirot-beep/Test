@@ -13,6 +13,10 @@ Le dépôt héberge aussi deux pages indépendantes, **à ne pas modifier** pour
 2. `src/store/`, `src/components/`, `src/ui/` : état Zustand, PFD, inspecteur, courbes. Seule couche qui convertit les unités (`src/ui/units.ts`).
 3. `src/scene3d/` : scène React Three Fiber. Lit `SimulationResult`, ne calcule aucune physique.
 
+- `solverSteady.ts` : séquentiel-modulaire avec déchirure (Wegstein). `solverDynamic.ts` : mêmes unités, celles qui ont un `dynamic` sont intégrées, les autres quasi stationnaires. `rtd.ts` : DTS à partir des réseaux `UnitModel.rtd`.
+- Ajouter un équipement : type dans `schema.ts`, modèle dans `units/` et `units/index.ts`, ancrages dans `scene3d/geometry.ts`, rendu dans `scene3d/units/`. `layout.test.ts` vérifie la cohérence des ports.
+- Scénarios dans `presets/index.ts` : chaque piste « à essayer » doit être vérifiée dans `suggestions.test.ts`.
+
 ## Règles
 - SI pur dans le moteur : K, Pa, mol/s, J, m³, kg, s. °C, bar, kmol/h… uniquement dans l'UI.
 - Aucune valeur visuelle inventée : couleur, niveau, bulles, vitesse et halo viennent de `UnitVisual` ou des courants.
