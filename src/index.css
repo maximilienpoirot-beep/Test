@@ -96,3 +96,8 @@
 
 .react-flow__edgelabel-renderer { z-index: 1001; pointer-events: none; }
 .react-flow { --xy-background-color: transparent; }
+.tag3d { display: flex; gap: 6px; font: 600 13px/1.2 var(--cond); background: #ffffffe8; padding: 3px 7px; border-radius: 4px; white-space: nowrap; } .tag3d span { font-weight: 500; color: var(--ink2); } .tag3d.sel { box-shadow: 0 0 0 2px var(--cold); } .tag3d.critique { background: var(--crit); color: #fff; } .tag3d.critique span { color: #ffdcd9; } .tag3d.attention { background: #fbd27a; } .tag3d.attention span { color: #5a3d08; }
+.focus { position: absolute; left: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; z-index: 5; } .focus-card { background: #fffffff0; border-radius: 7px; padding: 9px 12px; min-width: 230px; } .focus-card dl > div { display: flex; justify-content: space-between; gap: 16px; } .focus-card dt { color: var(--ink2); } .focus-card dd { font: 600 14px var(--cond); }
+.focus-tools { display: flex; gap: 6px; } .focus-tools button { display: flex; align-items: center; gap: 6px; background: #fffffff0; padding: 5px 10px; border-radius: 6px; } .focus-tools button:hover { background: #fff; color: var(--cold); }
+.empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink2); pointer-events: none; }
+.labels3d { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 4; } .labels3d .tag3d { position: absolute; left: 0; top: 0; pointer-events: auto; visibility: hidden; }

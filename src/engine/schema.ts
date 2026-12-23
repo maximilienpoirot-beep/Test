@@ -213,6 +213,8 @@ export interface UnitVisual {
   T: number[];
   /** Second fluide (calandre, enveloppe), K, même orientation */
   T2?: number[];
+  /** Température du fluide intermédiaire (thermosiphon), K */
+  Ti?: number;
   /** Niveau liquide 0..1 */
   level?: number;
   /** Fraction volumique de gaz 0..1 dans le liquide */

@@ -24,7 +24,7 @@ export const feed: UnitModel = {
 export const product: UnitModel = {
   type: 'product', label: 'Sortie', category: 'Boucles & Utilitaires', description: 'Courant quittant le procédé',
   ports: [PIN], params: [], assumptions: ['Puits de matière : aucune transformation'],
-  solve: ({ in: s }) => result({}, { visual: { T: [s.T], level: s.beta < 1 ? 0.6 : 0 }, metrics: [M('m', 'Débit massique', s.m, 'debitMasse'), M('T', 'Température', s.T, 'temperature')] }),
+  solve: ({ in: s }) => result({}, { visual: { T: [s.T], level: s.beta < 0.5 ? 0.6 : 0 }, metrics: [M('m', 'Débit massique', s.m, 'debitMasse'), M('T', 'Température', s.T, 'temperature')] }),
 };
 
 export const mixer: UnitModel = {
