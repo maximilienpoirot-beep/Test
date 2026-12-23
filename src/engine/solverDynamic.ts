@@ -107,12 +107,14 @@ export class DynamicSim {
   }
 
   /** Impulsion de traceur à l'entrée d'un équipement (ou de tous ceux qui l'acceptent) : quantité assez faible pour ne pas perturber le procédé */
-  inject(nodeId?: string): string[] {
+  /** Sans dose précisée : 10 ppm du volume. Au-delà de 1 %, le traceur n'est plus passif. */
+  inject(nodeId?: string, moles?: number): string[] {
     const i = this.ctx.th.idx[TRACER], done: string[] = [];
     for (const [id, c] of Object.entries(this.state)) {
       const n = this.byId.get(id)!, d = unitModel(n.type).dynamic!;
       if ((nodeId && id !== nodeId) || !d.inject) continue;
-      const inlet = this.link.inlets(id, this.streams).in, V = Number(fullParams(n).V ?? 0) || (d.horizon({ in: inlet }, fullParams(n), this.ctx) / 5) * inlet.QL, dose = (1e-5 * V) / (this.ctx.th.comps[i].M / this.ctx.th.comps[i].rhoLiq);
+      const inlet = this.link.inlets(id, this.streams).in, V = Number(fullParams(n).V ?? 0) || (d.horizon({ in: inlet }, fullParams(n), this.ctx) / 5) * inlet.QL, vm = this.ctx.th.comps[i].M / this.ctx.th.comps[i].rhoLiq, dose = moles ?? (1e-5 * V) / vm;
+      if (!(dose > 0) || dose * vm > 0.01 * V) throw new Error(`Dose de traceur refusée : elle doit rester positive et sous 1 % du volume, soit ${((0.01 * V) / vm).toPrecision(3)} mol au plus.`);
       c.y = d.inject(c.y, i, dose, this.ctx); this.C0 = dose / V; done.push(id);
     }
     return done;

@@ -10,7 +10,8 @@ import { useScene } from '../../store/scene';
 import { show } from '../../ui/units';
 import type { Placed } from '../layout';
 import { reduced } from '../parts';
-import { COLOR, hudRows, levelOf } from './theme';
+import { hudRows, levelOf } from '../../ui/status';
+import { COLOR } from './theme';
 
 const NONE = () => null;
 function Reticle({ u, color }: { u: Placed; color: string }) {

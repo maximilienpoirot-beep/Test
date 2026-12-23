@@ -7,6 +7,7 @@ import Pfd from './components/pfd/Pfd';
 import { StatusBar } from './components/StatusBar';
 import { useApp } from './store';
 import { useScene } from './store/scene';
+import { JarvisConsole } from './components/jarvis/Console';
 import { useShortcuts } from './components/jarvis/useShortcuts';
 import { THERMAL_GRADIENT } from './ui/thermal';
 import { show } from './ui/units';
@@ -36,6 +37,7 @@ export function App() {
           {view !== 'usine' && <section className="pane" aria-label="Schéma de procédé"><Pfd /></section>}
           {view !== 'pfd' && <section className={`pane plant ${holo ? 'holo' : ''}`} aria-label="Usine 3D"><Suspense fallback={<p className="loading">Chargement de la vue 3D…</p>}><Plant /></Suspense></section>}
           <ThermalLegend />
+          <JarvisConsole />
         </div>
         <Inspector />
       </main>

@@ -39,10 +39,11 @@ function NodePanel({ node }: { node: ProcessNode }) {
   const model = unitModel(node.type), res = useApp((s) => s.result?.nodes[node.id]), result = useApp((s) => s.result), edges = useApp((s) => s.fs.edges);
   const { edit, removeNodes } = useApp.getState();
   const [tab, setTab] = useState<(typeof TABS)[number]>('Paramètres');
-  const hist = useApp((s) => s.dyn?.hist[node.id]), rtd = useApp((s) => s.rtd?.find((r) => r.nodeId === node.id)), tInj = useApp((s) => s.dyn?.tInj ?? null);
+  const hist = useApp((s) => s.dyn?.hist[node.id]), rtd = useApp((s) => s.rtd?.find((r) => r.nodeId === node.id)), tInj = useApp((s) => s.dyn?.tInj ?? null), rtdShow = useApp((s) => s.rtdShow);
   const curves = [...(hist ? historyProfiles(hist) : []), ...(res?.profiles ?? [])];
   useEffect(() => { if (res && tab === 'Courbes' && !curves.length) setTab('Résultats'); if (tab === 'DTS' && !rtd) setTab('Résultats'); }, [res, tab, curves.length, rtd]);
   useEffect(() => { if (tInj !== null && useApp.getState().rtd?.some((r) => r.nodeId === node.id)) setTab('DTS'); }, [tInj, node.id]);
+  useEffect(() => { if (rtdShow === node.id) setTab('DTS'); }, [rtdShow, node.id]);
   const list = model.ports.flatMap((p) => {
     const e = edges.find((x) => (p.dir === 'in' ? x.target === node.id && x.targetPort === p.id : x.source === node.id && x.sourcePort === p.id));
     const s = p.dir === 'out' ? res?.outlets[p.id] : e && result?.streams[e.id];

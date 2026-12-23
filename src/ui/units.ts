@@ -41,3 +41,35 @@ export function showDuration(s: number): string {
 }
 /** Nombre saisi avec virgule ou point ; NaN si illisible */
 export const parseNum = (t: string) => { const v = t.trim().replace(/[\s\u202f]/g, '').replace(',', '.'); return v === '' ? NaN : Number(v); };
+
+/* ---------- Unités acceptées en entrée (commandes, outils) ---------- */
+const u = (k: number, off?: number): UnitDef => ({ unit: '', k, off });
+const LEN = { m: u(1), metre: u(1), metres: u(1), cm: u(100), mm: u(1000), millimetres: u(1000), um: u(1e6), microns: u(1e6), km: u(1e-3) };
+const TIME = { s: u(1), seconde: u(1), secondes: u(1), min: u(1 / 60), minute: u(1 / 60), minutes: u(1 / 60), h: u(1 / 3600), heure: u(1 / 3600), heures: u(1 / 3600), j: u(1 / 86400), jours: u(1 / 86400) };
+const PRES = { pa: u(1), kpa: u(1e-3), mbar: u(1e-2), bar: u(1e-5), bars: u(1e-5), mpa: u(1e-6), atm: u(1 / 101325) };
+const RATE = { '1/s': u(1), 's-1': u(1), '1/min': u(60), 'min-1': u(60), '1/h': u(3600), 'h-1': u(3600) };
+const KELVIN = { k: u(1), kelvin: u(1), kelvins: u(1) };
+const deg = (off?: number) => ({ '°c': u(1, off), c: u(1, off), '°': u(1, off), degre: u(1, off), degres: u(1, off), degrecelsius: u(1, off), degrescelsius: u(1, off) });
+const ALT: Partial<Record<Dim, Record<string, UnitDef>>> = {
+  fraction: { '%': u(100), pourcent: u(100), pourcents: u(100), points: u(100), point: u(100), fraction: u(1) },
+  temperature: { ...KELVIN, ...deg(-273.15) }, dT: { ...KELVIN, ...deg() }, pression: PRES, perteCharge: PRES,
+  debitMol: { 'mol/s': u(1), 'kmol/h': u(3.6), 'mol/h': u(3600), 'kmol/s': u(1e-3) }, debitMasse: { 'kg/s': u(1), 'kg/h': u(3600), 't/h': u(3.6) }, debitVol: { 'l/min': u(60000), 'm3/h': u(3600), 'm3/s': u(1), 'l/h': u(3.6e6) },
+  puissance: { w: u(1), kw: u(1e-3), mw: u(1e-6), kilowatts: u(1e-3) }, volume: { m3: u(1), metrescubes: u(1), metrecube: u(1), l: u(1000), litres: u(1000), ml: u(1e6) },
+  longueur: LEN, petiteLongueur: LEN, micron: LEN, surface: { m2: u(1), metrescarres: u(1), cm2: u(1e4) }, temps: TIME, duree: TIME, jours: TIME,
+  UA: { 'w/k': u(1), 'kw/k': u(1e-3) }, U: { 'w/m2/k': u(1), 'kw/m2/k': u(1e-3) }, vitesse: { 'm/s': u(1), 'cm/s': u(100) }, taux: RATE, parSeconde: RATE, parMinute: RATE,
+  masse: { kg: u(1), g: u(1000), t: u(1e-3) }, masseVol: { 'kg/m3': u(1), 'g/l': u(1) }, resGateau: { 'm/kg': u(1) }, resSupport: { '1/m': u(1) }, concentration: { 'mol/l': u(1e-3), 'mol/m3': u(1) }, viscosite: { 'pa.s': u(1), 'mpa.s': u(1000) },
+};
+/** Forme comparable d'une unité : sans accent, espace ni exposant */
+export const unitKey = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/²/g, '2').replace(/³/g, '3').replace(/[µμ]/g, 'u').replace(/·/g, '.').replace(/\s+/g, '');
+function defOf(d: Dim, unit?: string | null): UnitDef | null {
+  if (unit === undefined || unit === null || unit.trim() === '') return DEF[d];
+  const k = unitKey(unit);
+  if (k === 'si') return { unit: 'SI', k: 1 };
+  return unitKey(DEF[d].unit) === k ? DEF[d] : (ALT[d]?.[k] ?? null);
+}
+/** Valeur en SI ; unité absente = unité affichée par l'interface ; null si l'unité ne convient pas à la grandeur */
+export const parseSi = (v: number, unit: string | null | undefined, d: Dim): number | null => { const q = defOf(d, unit); return q && (v - (q.off ?? 0)) / q.k; };
+/** Écart en SI : une variation de température ignore le décalage d'origine */
+export const parseDelta = (v: number, unit: string | null | undefined, d: Dim): number | null => { const q = defOf(d, unit); return q && v / q.k; };
+export const acceptedUnits = (d: Dim): string[] => [...new Set([DEF[d].unit, ...Object.keys(ALT[d] ?? {}), 'SI'])].filter(Boolean);
+export const allUnitKeys = (): string[] => [...new Set(Object.values(ALT).flatMap((t) => Object.keys(t)))];

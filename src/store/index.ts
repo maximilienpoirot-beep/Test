@@ -28,6 +28,8 @@ export interface AppState {
   past: Flowsheet[];
   dyn: DynState | null;
   rtd: RtdResult[] | null;
+  /** Équipement dont la DTS vient d'être demandée : l'inspecteur ouvre l'onglet */
+  rtdShow: string | null;
   notice: { text: string; error?: boolean } | null;
 
   load: (fs: Flowsheet, presetId?: string | null) => void;
@@ -50,7 +52,9 @@ export interface AppState {
   restart: (mode?: StartMode) => Promise<void>;
   stopDyn: () => void;
   setSpeed: (v: number) => void;
-  injectTracer: () => Promise<void>;
+  injectTracer: (nodeId?: string, moles?: number) => Promise<void>;
+  /** Calcule tout de suite et attend que le résultat affiché corresponde au procédé courant */
+  settle: () => Promise<void>;
   setChemistry: (c: ComponentSpec[], r: ReactionSpec[]) => void;
 }
 
@@ -66,7 +70,7 @@ const freshId = (used: string[], prefix: string) => { let i = 1; while (used.inc
 
 const widen = (a: ThermalRange, b: ThermalRange): ThermalRange => ({ min: Math.min(a.min, b.min), max: Math.max(a.max, b.max) });
 
-let timer: ReturnType<typeof setTimeout> | undefined, running = false, again = false;
+let timer: ReturnType<typeof setTimeout> | undefined, running = false, again = false, waiters: (() => void)[] = [];
 
 export const useApp = create<AppState>()((set, get) => {
   /** Un seul calcul à la fois ; les modifications intermédiaires sont fusionnées. */
@@ -86,7 +90,7 @@ export const useApp = create<AppState>()((set, get) => {
       if (get().rtd) set({ rtd: await engine.runRtdPulse(fs) });
     } catch (e) { set({ engineError: e instanceof Error ? e.message : String(e) }); }
     running = false;
-    if (again) { again = false; void run(); } else set({ busy: false });
+    if (again) { again = false; void run(); } else { set({ busy: false }); const w = waiters; waiters = []; w.forEach((f) => f()); }
   };
   /** Boucle de lecture : dix images par seconde, le pas simulé suit le temps réel écoulé */
   let token = 0;
@@ -120,11 +124,11 @@ export const useApp = create<AppState>()((set, get) => {
 
   return {
     fs: first.fs, presetId: first.presetId, loadId: 0, result: null, range: rangeOf(null), busy: true, engineError: null,
-    selected: null, view: 'scinde', editor: false, past: [], notice: null, dyn: null, rtd: null,
+    selected: null, view: 'scinde', editor: false, past: [], notice: null, dyn: null, rtd: null, rtdShow: null,
 
     load: (fs, presetId = null) => {
       halt();
-      set((s) => ({ fs: structuredClone(fs), presetId, loadId: s.loadId + 1, selected: null, past: [...s.past.slice(-30), s.fs], result: null, rtd: null }));
+      set((s) => ({ fs: structuredClone(fs), presetId, loadId: s.loadId + 1, selected: null, past: [...s.past.slice(-30), s.fs], result: null, rtd: null, rtdShow: null }));
       commit(get().fs);
     },
     importJson: (text) => {
@@ -184,12 +188,14 @@ export const useApp = create<AppState>()((set, get) => {
     restart: (mode) => start(mode ?? get().dyn?.mode ?? 'permanent', get().dyn?.playing ?? false),
     stopDyn: () => { halt(); schedule(0); },
     setSpeed: (speed) => set((s) => ({ dyn: s.dyn && { ...s.dyn, speed } })),
-    injectTracer: async () => {
-      const rtd = await engine.runRtdPulse(get().fs), sel = get().selected, id = sel?.kind === 'node' && rtd.some((r) => r.nodeId === sel.id) ? sel.id : undefined;
+    settle: () => new Promise((ok) => { waiters.push(ok); schedule(0); }),
+    injectTracer: async (nodeId, moles) => {
+      const rtd = await engine.runRtdPulse(get().fs), sel: Selection = nodeId ? { kind: 'node', id: nodeId } : get().selected, id = sel?.kind === 'node' && rtd.some((r) => r.nodeId === sel.id) ? sel.id : undefined;
       if (!rtd.length) { set({ notice: { text: 'Aucun équipement de ce procédé n\'a de distribution des temps de séjour calculable.', error: true } }); return; }
-      set({ rtd });
+      set({ rtd, rtdShow: null });
+      if (id) set({ rtdShow: id });
       if (!get().dyn) await start('permanent', false);
-      const done = await engine.dynInject(id);
+      const done = await engine.dynInject(id, moles);
       if (done.length) { const tau = rtd.find((r) => done.includes(r.nodeId))?.tau ?? 1, speed = SPEEDS.filter((v) => v <= tau / 6).pop() ?? 1; set((s) => ({ dyn: s.dyn && { ...s.dyn, tInj: s.result?.time ?? 0, speed: s.dyn.playing ? s.dyn.speed : speed } })); await get().play(); }
       else if (!get().dyn?.units.length) halt();
     },

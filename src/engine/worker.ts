@@ -16,12 +16,14 @@ const api = {
     last = r.converged ? { key: r.compIds.join(), streams: r.streams } : null;
     return r;
   },
+  /** Calcul d'une variante : ne touche ni à la reprise à chaud ni à la simulation affichée */
+  solveScenario: (fs: Flowsheet): SimulationResult => solveSteady(fs),
   runRtdPulse: (fs: Flowsheet): RtdResult[] => runRtd(fs),
   dynStart(fs: Flowsheet, mode: StartMode): DynInfo { sim = new DynamicSim(fs, mode); return sim.info(true); },
   dynUpdate(fs: Flowsheet): DynInfo | null { return sim ? sim.info(sim.update(fs)) : null; },
   /** Avance de dt secondes simulées */
   stepDynamic(dt: number): SimulationResult | null { return sim ? sim.step(dt) : null; },
-  dynInject(nodeId?: string): string[] { return sim ? sim.inject(nodeId) : []; },
+  dynInject(nodeId?: string, moles?: number): string[] { return sim ? sim.inject(nodeId, moles) : []; },
   dynStop() { sim = null; },
 };
 export type EngineApi = typeof api;

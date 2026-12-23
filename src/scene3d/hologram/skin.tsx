@@ -6,7 +6,8 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { DARK, GLASS, SHELL, STEEL } from '../parts';
-import { COLOR, type Level } from './theme';
+import type { Level } from '../../ui/status';
+import { COLOR } from './theme';
 
 const STRUCTURE = new Map<THREE.Material, number>([[STEEL, 0.85], [DARK, 0.6], [SHELL, 1], [GLASS, 0.5]]);
 const vertexShader = `
