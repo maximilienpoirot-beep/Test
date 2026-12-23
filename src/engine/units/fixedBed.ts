@@ -4,6 +4,7 @@ import { ratesFromStream, type CompiledReaction } from '../kinetics';
 import { clamp } from '../numerics';
 import { activeReactions, alert, conversion, limitingReactant, M, N, numP, PIN, POUT, profile, result, RX, S, strP, when, type DynamicModel, type UnitContext, type UnitModel } from './base';
 import { cleanFlows } from './reactorCore';
+import { R } from '../thermo';
 
 const NZ = 60, NRTD = 60;
 interface Bed { L: number; D: number; dp: number; eps: number; rhoB: number; nt: number; U: number; Tc: number; dead: number; A: number; V: number; cooled: boolean }
@@ -83,7 +84,7 @@ function pack(ctx: UnitContext, p: Params, s: StreamState, b: Bed, m: { T: numbe
 }
 
 /** Dynamique : inertie thermique du solide et désactivation ; gaz quasi stationnaire (temps de séjour << temps thermique). */
-const NC = 40;
+const NC = 150;
 const dynamic: DynamicModel = {
   applies: ({ in: s }) => s.beta > 0.999,
   init: ({ in: s }, p, _c, ss, cold) => { const T = ss && !cold ? ss.visual.T : null, y: number[] = []; for (let k = 0; k < NC; k++) y.push(T ? T[Math.round(((k + 0.5) / NC) * (T.length - 1))] : s.T); for (let k = 0; k < NC; k++) y.push(activity(p, (k + 0.5) / NC)); return y; },
@@ -98,27 +99,30 @@ const dynamic: DynamicModel = {
 };
 function cells(y: number[], s: StreamState, p: Params, ctx: UnitContext) {
   const { th } = ctx, b = bed(p), rx = activeReactions(p, ctx), nc = th.n, dV = (b.V * (1 - b.dead)) / NC, G = s.m / (b.A * (1 - b.dead)), kd = numP(p, 'kd', 0), Ed = 60000, cap = (b.V / NC) * b.rhoB * numP(p, 'cpS', 1000), lim = limitingReactant(s.n, rx);
-  // Transfert gaz-solide : Nu = 2 + 1,1·Pr^1/3·Re^0,6 (Wakao), aire 6(1-ε)/dp
-  const Re = (G * b.dp) / th.muV(s.T), h = ((2 + 1.1 * 0.89 * Re ** 0.6) * th.lambdaV(s.T)) / b.dp, hA = (h * 6 * (1 - b.eps) * b.V) / b.dp / NC, UA = b.cooled ? ((4 * b.U) / b.D) * (b.V / NC) : 0;
-  const d = new Array<number>(2 * NC).fill(0), X: number[] = [], P: number[] = [], rr: number[] = [];
-  let cur = s, Q = 0, Qr = 0, acc = 0, press = s.P;
+  const UA = b.cooled ? ((4 * b.U) / b.D) * (b.V / NC) : 0;
+  const d = new Array<number>(2 * NC).fill(0), X: number[] = [], P: number[] = [], rr: number[] = [], e3 = b.eps ** 3, dz = b.L / NC;
+  let n = s.n.slice(), T = s.T, Hin = th.HV(n, T), Q = 0, Qr = 0, acc = 0, press = s.P;
+  // Écart d'enthalpie de mélange entre le courant d'entrée et la somme des gaz purs, conservé jusqu'à la sortie
+  const H0 = s.H - Hin, n0 = s.n[Math.max(0, lim)];
   for (let k = 0; k < NC; k++) {
-    const Ts = y[k], a = clamp(y[NC + k], 0, 1), film = { ...cur, T: Ts, QV: (cur.QV * Ts) / cur.T };
+    const Ts = y[k], a = clamp(y[NC + k], 0, 1), F = n.reduce((u, v) => u + v, 0), QV = (F * R * Ts) / press, film: StreamState = { T: Ts, P: press, n, nL: s.nL, nV: n, beta: 1, H: 0, m: s.m, QL: 0, QV };
     let r = ratesFromStream(rx, film, b.rhoB * a, b.eps).map((v) => v * dV);
-    // Limite le pas de réaction au réactif présent (cellule agitée linéarisée)
-    let f = 1; for (let i = 0; i < nc; i++) { let use = 0; rx.forEach((e, j) => { use -= e.nu[i] * r[j]; }); if (use > 0) f = Math.min(f, 1 / (1 + use / Math.max(cur.n[i], 1e-30))); }
+    // Écoulement piston dans la cellule : consommation 1 - exp(-x) au lieu de x, exacte au premier ordre
+    let f = 1; for (let i = 0; i < nc; i++) { let use = 0; rx.forEach((e, j) => { use -= e.nu[i] * r[j]; }); const x = use / Math.max(n[i], 1e-30); if (x > 1e-9) f = Math.min(f, (1 - Math.exp(-x)) / x); }
     r = r.map((v) => v * f);
-    const n = cur.n.slice(); let q = 0, shift = 0;
-    rx.forEach((e, j) => { q -= r[j] * e.dHr; for (let i = 0; i < nc; i++) { n[i] += e.nu[i] * r[j]; shift += e.nu[i] * r[j] * th.hV(i, cur.T); } });
-    const cp = th.cpFlow(cur), eff = cp * (1 - Math.exp(-hA / cp)), qgs = eff * (Ts - cur.T), qw = UA * (b.Tc - Ts);
-    // Les réactifs passent du gaz au solide à la température du gaz : le solde d'enthalpie revient au solide
-    const Hout = cur.H + shift + qgs;
-    d[k] = (q - shift - qgs + qw) / cap; acc += q - shift - qgs + qw; Q += qw; Qr += q;
-    d[NC + k] = -kd * a * Math.exp((-Ed / 8.314) * (1 / Ts - 1 / 673.15));
-    const rho = cur.m / (cur.QL + cur.QV || 1), mu = th.muV(cur.T), e3 = b.eps ** 3; press = Math.max(0.05 * s.P, press - ((150 * mu * (1 - b.eps) ** 2 * (G / rho)) / (e3 * b.dp ** 2) + (1.75 * (1 - b.eps) * G * (G / rho)) / (e3 * b.dp)) * (b.L / NC));
-    cur = th.streamPH(cleanFlows(n), Hout, press, Ts, 'G'); X.push(lim >= 0 ? conversion(s, cur, lim) : 0); P.push(press); rr.push(r.reduce((u, v) => u + v, 0));
+    const nn = n.slice(); let q = 0;
+    rx.forEach((e, j) => { q -= r[j] * e.dHr; for (let i = 0; i < nc; i++) nn[i] = Math.max(0, nn[i] + e.nu[i] * r[j]); });
+    // Pseudo-homogène, comme en régime permanent : le gaz sort à la température du solide, qui ferme le bilan de la cellule
+    // Température du solide à la face de sortie : pente limitée (minmod), pour réduire la diffusion numérique
+    const ga = k ? Ts - y[k - 1] : 2 * (Ts - s.T), gb = k < NC - 1 ? y[k + 1] - Ts : ga, sl = ga * gb > 0 ? Math.sign(ga) * Math.min(Math.abs(ga), Math.abs(gb)) : 0;
+    const Tout = Ts + sl / 2, Hout = th.HV(nn, Tout), qw = UA * (b.Tc - Ts), net = Hin - Hout + q + qw;
+    d[k] = net / cap; acc += net; Q += qw; Qr += q;
+    d[NC + k] = kd ? -kd * a * Math.exp((-Ed / R) * (1 / Ts - 1 / 673.15)) : 0;
+    const u = (F * R * T) / press / (b.A * (1 - b.dead)), mu = th.muV(T);
+    press = Math.max(0.05 * s.P, press - ((150 * mu * (1 - b.eps) ** 2 * u) / (e3 * b.dp ** 2) + (1.75 * (1 - b.eps) * G * u) / (e3 * b.dp)) * dz);
+    n = nn; T = Tout; Hin = Hout; X.push(lim >= 0 && n0 > 0 ? 1 - n[lim] / n0 : 0); P.push(press); rr.push(r.reduce((x, v) => x + v, 0));
   }
-  return { d, out: cur, Q, Qr, acc, X, P, r: rr, Ts: y.slice(0, NC) };
+  return { d, out: th.streamPH(cleanFlows(n), Hin + H0, press, T, 'G'), Q, Qr, acc, X, P, r: rr, Ts: y.slice(0, NC) };
 }
 
 export const fixedBed: UnitModel = {
@@ -134,7 +138,7 @@ export const fixedBed: UnitModel = {
     'Perte de charge d\'Ergun (150 et 1,75) à viscosité d\'entrée ; gaz parfait, phase gazeuse seule',
     'L\'écart radial est une estimation U·(T-Tc)·D/(4·λer), avec λer = 0,2 + G·cp·dp/10 ; ce n\'est pas un modèle 2D',
     'Zone morte : fraction de section sans écoulement ni réaction. Désactivation : front sigmoïde ou activité uniforme',
-    `En dynamique : ${NC} cellules, inertie du solide seule (gaz quasi stationnaire), transfert gaz-solide de Wakao, désactivation du premier ordre (E = 60 kJ/mol)`,
+    `En dynamique : ${NC} cellules, gaz et solide à la même température, inertie du solide seule (gaz quasi stationnaire), schéma décentré du second ordre, désactivation du premier ordre (E = 60 kJ/mol)`,
   ],
   solve: ({ in: s }, p, ctx) => {
     const b = bed(p), rx = activeReactions(p, ctx), lim = limitingReactant(s.n, rx), m = march(s, b, rx, ctx, (z) => activity(p, z), lim);

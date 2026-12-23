@@ -1,8 +1,11 @@
 /** Point d'entrée du Web Worker : seul lien entre le moteur et l'interface. */
 import * as Comlink from 'comlink';
-import type { Flowsheet, SimulationResult, StreamState } from './schema';
+import type { Flowsheet, RtdResult, SimulationResult, StreamState } from './schema';
+import { runRtd } from './rtd';
+import { DynamicSim, type DynInfo, type StartMode } from './solverDynamic';
 import { solveSteady } from './solverSteady';
 
+let sim: DynamicSim | null = null;
 let last: { key: string; streams: Record<string, StreamState> } | null = null;
 
 const api = {
@@ -13,6 +16,13 @@ const api = {
     last = r.converged ? { key: r.compIds.join(), streams: r.streams } : null;
     return r;
   },
+  runRtdPulse: (fs: Flowsheet): RtdResult[] => runRtd(fs),
+  dynStart(fs: Flowsheet, mode: StartMode): DynInfo { sim = new DynamicSim(fs, mode); return sim.info(true); },
+  dynUpdate(fs: Flowsheet): DynInfo | null { return sim ? sim.info(sim.update(fs)) : null; },
+  /** Avance de dt secondes simulées */
+  stepDynamic(dt: number): SimulationResult | null { return sim ? sim.step(dt) : null; },
+  dynInject(nodeId?: string): string[] { return sim ? sim.inject(nodeId) : []; },
+  dynStop() { sim = null; },
 };
 export type EngineApi = typeof api;
 Comlink.expose(api);

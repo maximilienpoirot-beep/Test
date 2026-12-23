@@ -6,6 +6,8 @@ import { compName, useApp } from '../store';
 import { PRESETS } from '../engine/presets';
 import { fmt, show } from '../ui/units';
 import { Chart } from './Chart';
+import { RtdCompare, RtdPanel } from './Rtd';
+import { historyProfiles } from '../store/history';
 import { Glyph } from './Glyph';
 import { ParamForm } from './ParamForm';
 import { TextField } from './Fields';
@@ -32,12 +34,15 @@ export function StreamTable({ list }: { list: { name: string; s: StreamState }[]
   );
 }
 
-const TABS = ['Paramètres', 'Résultats', 'Courbes', 'Hypothèses'] as const;
+const TABS = ['Paramètres', 'Résultats', 'Courbes', 'DTS', 'Hypothèses'] as const;
 function NodePanel({ node }: { node: ProcessNode }) {
   const model = unitModel(node.type), res = useApp((s) => s.result?.nodes[node.id]), result = useApp((s) => s.result), edges = useApp((s) => s.fs.edges);
   const { edit, removeNodes } = useApp.getState();
   const [tab, setTab] = useState<(typeof TABS)[number]>('Paramètres');
-  useEffect(() => { if (tab === 'Courbes' && res && !res.profiles.length) setTab('Résultats'); }, [node.id, res, tab]);
+  const hist = useApp((s) => s.dyn?.hist[node.id]), rtd = useApp((s) => s.rtd?.find((r) => r.nodeId === node.id)), tInj = useApp((s) => s.dyn?.tInj ?? null);
+  const curves = [...(hist ? historyProfiles(hist) : []), ...(res?.profiles ?? [])];
+  useEffect(() => { if (res && tab === 'Courbes' && !curves.length) setTab('Résultats'); if (tab === 'DTS' && !rtd) setTab('Résultats'); }, [res, tab, curves.length, rtd]);
+  useEffect(() => { if (tInj !== null && useApp.getState().rtd?.some((r) => r.nodeId === node.id)) setTab('DTS'); }, [tInj, node.id]);
   const list = model.ports.flatMap((p) => {
     const e = edges.find((x) => (p.dir === 'in' ? x.target === node.id && x.targetPort === p.id : x.source === node.id && x.sourcePort === p.id));
     const s = p.dir === 'out' ? res?.outlets[p.id] : e && result?.streams[e.id];
@@ -50,7 +55,7 @@ function NodePanel({ node }: { node: ProcessNode }) {
         <div className="grow"><TextField className="title" label="Repère de l'équipement" value={node.name} onChange={(v) => edit((d) => { const n = d.nodes.find((x) => x.id === node.id); if (n) n.name = v; })} /><p className="muted">{model.label} · {model.description}</p></div>
         <button type="button" className="icon" aria-label="Supprimer l'équipement" title="Supprimer" onClick={() => removeNodes([node.id])}><Trash2 size={16} /></button>
       </div>
-      <div className="tabs" role="tablist">{TABS.map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} disabled={t === 'Courbes' && !res?.profiles.length} onClick={() => setTab(t)}>{t}</button>)}</div>
+      <div className="tabs" role="tablist">{TABS.filter((t) => t !== 'DTS' || rtd).map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} disabled={t === 'Courbes' && !curves.length} onClick={() => setTab(t)}>{t}</button>)}</div>
       <div className="insp-body">
         {res?.alerts.filter((a) => tab === 'Résultats' || a.level !== 'info').map((a, i) => <p key={i} className={`note ${a.level}`}>{a.message}</p>)}
         {tab === 'Paramètres' && <ParamForm node={node} />}
@@ -59,7 +64,8 @@ function NodePanel({ node }: { node: ProcessNode }) {
           {list.length > 0 && <><h3>Courants</h3><StreamTable list={list} /></>}
           <p className="muted small">Écart de bilan : matière {fmt(res.errM)}, énergie {fmt(res.errH)}</p>
         </> : <p className="muted">Calcul en cours…</p>)}
-        {tab === 'Courbes' && res?.profiles.map((p) => <Chart key={p.key} p={p} />)}
+        {tab === 'Courbes' && curves.map((p) => <Chart key={p.key} p={p} />)}
+        {tab === 'DTS' && rtd && <RtdPanel r={rtd} />}
         {tab === 'Hypothèses' && <><p>Ce modèle est simplifié. Il repose sur :</p><ul className="assume">{model.assumptions.map((a) => <li key={a}>{a}</li>)}</ul></>}
       </div>
     </>
@@ -75,6 +81,7 @@ function Overview() {
       <div className="insp-head"><div className="grow"><TextField className="title" label="Nom du procédé" value={fs.name} onChange={(v) => edit((d) => { d.name = v; })} /><p className="muted">{fs.description || 'Procédé personnalisé'}</p></div></div>
       <div className="insp-body">
         {p && <><h3>À essayer</h3><ul className="assume">{p.tryThis.map((t) => <li key={t}>{t}</li>)}</ul></>}
+        <RtdCompare />
         <h3>Courants</h3>
         {result && fs.edges.length ? (
           <table className="streams list"><thead><tr><th>De, vers</th><th>T</th><th>P</th><th>Débit</th></tr></thead><tbody>

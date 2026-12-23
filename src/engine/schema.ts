@@ -192,7 +192,7 @@ export interface DiagnosticAlert {
 export type Dim =
   | 'none' | 'fraction' | 'temperature' | 'dT' | 'pression' | 'debitMol' | 'debitMasse' | 'debitVol'
   | 'puissance' | 'volume' | 'longueur' | 'petiteLongueur' | 'surface' | 'temps' | 'UA' | 'U' | 'vitesse'
-  | 'micron' | 'duree' | 'concentration' | 'masse' | 'masseVol' | 'taux' | 'perteCharge' | 'resGateau' | 'resSupport' | 'viscosite';
+  | 'micron' | 'duree' | 'jours' | 'parSeconde' | 'parMinute' | 'concentration' | 'masse' | 'masseVol' | 'taux' | 'perteCharge' | 'resGateau' | 'resSupport' | 'viscosite';
 
 export interface Metric { key: string; label: string; value: number; dim: Dim }
 
@@ -268,6 +268,8 @@ export interface SimulationResult {
   cycles: string[][];
   balance: { massIn: number; massOut: number; errM: number; errH: number };
   alerts: DiagnosticAlert[];
+  /** Traceur : concentration rapportée à celle de l'injection, par liaison (dynamique) */
+  tracer?: Record<string, number>;
   /** Temps simulé (s), dynamique seulement */
   time?: number;
 }

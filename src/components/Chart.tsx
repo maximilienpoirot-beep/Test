@@ -30,7 +30,7 @@ export function Chart({ p, mark }: { p: Profile; mark?: { x: number; label: stri
             <YAxis domain={['auto', 'auto']} width={50} tickFormatter={(v: number) => fmt(v)} tick={{ fontSize: 11, fill: '#5a6b7a' }} stroke="#c3ced8" label={{ value: axis(p.yLabel, p.yDim), angle: -90, position: 'insideLeft', offset: 6, fontSize: 11, fill: '#5a6b7a', style: { textAnchor: 'middle' } }} />
             <Tooltip isAnimationActive={false} formatter={(v) => fmt(Number(v), 4)} labelFormatter={(v) => `${p.xLabel} : ${fmt(Number(v), 4)} ${unitOf(p.xDim)}`} contentStyle={{ fontSize: 12, borderRadius: 6, borderColor: '#c3ced8' }} itemStyle={{ color: '#12212f' }} />
             {series.length > 1 && <Legend verticalAlign="top" height={26} iconType="plainline" formatter={(v: string) => <span style={{ color: '#12212f', fontSize: 12 }}>{v}</span>} />}
-            {mark && <ReferenceLine x={toUi(mark.x, p.xDim)} stroke="#5a6b7a" strokeWidth={1.5} strokeDasharray="6 4" label={{ value: mark.label, fontSize: 11, fill: '#5a6b7a', position: 'insideTopRight' }} />}
+            {mark && <ReferenceLine x={toUi(mark.x, p.xDim)} stroke="#5a6b7a" strokeWidth={1.5} strokeDasharray="6 4" label={{ value: mark.label, fontSize: 11, fill: '#5a6b7a', position: mark.x < (p.x[0] + p.x[p.x.length - 1]) / 2 ? 'insideTopLeft' : 'insideTopRight' }} />}
             {series.map((s, i) => <Line key={s.name} dataKey={`y${i}`} name={s.name} stroke={colorOf(s.name, i, names)} strokeWidth={2} dot={data.length <= 12 ? { r: 4, strokeWidth: 2, stroke: '#fff', fill: colorOf(s.name, i, names) } : false} activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2 }} isAnimationActive={false} />)}
           </LineChart>
         </ResponsiveContainer>

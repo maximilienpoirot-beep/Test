@@ -8,7 +8,7 @@ const DEF: Record<Dim, UnitDef> = {
   pression: { unit: 'bar', k: 1e-5 }, perteCharge: { unit: 'mbar', k: 1e-2 }, debitMol: { unit: 'kmol/h', k: 3.6 }, debitMasse: { unit: 'kg/h', k: 3600 },
   debitVol: { unit: 'L/min', k: 60000 }, puissance: { unit: 'kW', k: 1e-3 }, volume: { unit: 'm³', k: 1 }, longueur: { unit: 'm', k: 1 }, petiteLongueur: { unit: 'mm', k: 1000 },
   surface: { unit: 'm²', k: 1 }, temps: { unit: 's', k: 1 }, UA: { unit: 'kW/K', k: 1e-3 }, U: { unit: 'W/m²/K', k: 1 }, vitesse: { unit: 'm/s', k: 1 },
-  micron: { unit: 'µm', k: 1e6 }, duree: { unit: 'min', k: 1 / 60 }, concentration: { unit: 'mol/L', k: 1e-3 }, masse: { unit: 'kg', k: 1 }, masseVol: { unit: 'kg/m³', k: 1 }, taux: { unit: '1/h', k: 3600 },
+  jours: { unit: 'j', k: 1 / 86400 }, parMinute: { unit: '1/min', k: 60 }, parSeconde: { unit: '1/s', k: 1 }, micron: { unit: 'µm', k: 1e6 }, duree: { unit: 'min', k: 1 / 60 }, concentration: { unit: 'mol/L', k: 1e-3 }, masse: { unit: 'kg', k: 1 }, masseVol: { unit: 'kg/m³', k: 1 }, taux: { unit: '1/h', k: 3600 },
   resGateau: { unit: 'm/kg', k: 1 }, resSupport: { unit: '1/m', k: 1 }, viscosite: { unit: 'mPa·s', k: 1000 },
 };
 export const unitOf = (d: Dim) => DEF[d].unit;
@@ -35,6 +35,7 @@ export const show = (v: number, d: Dim, digits = 3) => {
 };
 export function showDuration(s: number): string {
   if (s < 120) return `${s.toFixed(s < 10 ? 1 : 0).replace('.', ',')} s`;
+  if (s >= 2 * 86400) return `${Math.floor(s / 86400)} j ${String(Math.floor((s % 86400) / 3600)).padStart(2, '0')} h`;
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = Math.floor(s % 60);
   return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min ${String(r).padStart(2, '0')}`;
 }

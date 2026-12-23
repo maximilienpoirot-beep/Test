@@ -6,6 +6,8 @@ import { useApp } from '../store';
 import type { Route } from './layout';
 import { GEO, reduced, STEEL, toColor } from './parts';
 
+/** Le traceur teinte les particules en proportion de la concentration calculée */
+const TRACER = new THREE.Color('#d6129b');
 const BEND = 0.24, PITCH = 0.34;
 function rounded(pts: Route['pts']): THREE.CurvePath<THREE.Vector3> {
   const path = new THREE.CurvePath<THREE.Vector3>(), v = pts.map((p) => new THREE.Vector3(...p));
@@ -68,7 +70,7 @@ function Particles({ routes }: { routes: Route[] }) {
     const o = ref.current, c = new THREE.Color();
     if (!o) return;
     let k = 0;
-    for (const t of tracks) { const s = result?.streams[t.id]; for (let i = 0; i < t.n; i++, k++) { const gas = !!s && ((i * 0.618) % 1) < s.beta; if (!s || gas) c.set('#ffffff'); else toColor(s.T, range, c).multiplyScalar(0.8); o.setColorAt(k, c); } }
+    for (const t of tracks) { const s = result?.streams[t.id]; for (let i = 0; i < t.n; i++, k++) { const gas = !!s && ((i * 0.618) % 1) < s.beta; if (!s || gas) c.set('#ffffff'); else toColor(s.T, range, c).multiplyScalar(0.8); const tr = result?.tracer?.[t.id] ?? 0; if (tr > 0.005) c.lerp(TRACER, Math.min(1, Math.sqrt(tr) * 1.4)); o.setColorAt(k, c); } }
     if (o.instanceColor) o.instanceColor.needsUpdate = true;
   });
   useFrame((_, dt) => { if (!reduced) draw(Math.min(dt, 0.05)); });

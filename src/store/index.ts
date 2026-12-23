@@ -1,11 +1,15 @@
 import { create } from 'zustand';
-import { FlowsheetSchema, type ComponentSpec, type Flowsheet, type ParamValue, type ProcessEdge, type ReactionSpec, type SimulationResult, type UnitType } from '../engine/schema';
+import type { StartMode } from '../engine/solverDynamic';
+import { FlowsheetSchema, type ComponentSpec, type Flowsheet, type ParamValue, type ProcessEdge, type ReactionSpec, type RtdResult, type SimulationResult, type UnitType } from '../engine/schema';
 import { PRESETS } from '../engine/presets';
 import { unitModel } from '../engine/units';
 import { rangeOf, type ThermalRange } from '../ui/thermal';
 import { engine } from './engine';
 
 export type ViewMode = 'scinde' | 'pfd' | 'usine';
+import { record, SPEEDS, type History } from './history';
+
+export interface DynState { playing: boolean; speed: number; mode: StartMode; horizon: number; units: string[]; /** Instant de la dernière injection de traceur */ tInj: number | null; hist: History }
 export type Selection = { kind: 'node' | 'edge'; id: string } | null;
 const KEY = 'simulateur-procedes:v1';
 
@@ -22,6 +26,8 @@ export interface AppState {
   view: ViewMode;
   editor: boolean;
   past: Flowsheet[];
+  dyn: DynState | null;
+  rtd: RtdResult[] | null;
   notice: { text: string; error?: boolean } | null;
 
   load: (fs: Flowsheet, presetId?: string | null) => void;
@@ -38,6 +44,13 @@ export interface AppState {
   removeEdges: (ids: string[]) => void;
   moveNodes: (moves: { id: string; x: number; y: number }[]) => void;
   connect: (e: Omit<ProcessEdge, 'id'>) => void;
+  play: () => Promise<void>;
+  pause: () => void;
+  /** Revient à t = 0, avec le mode de démarrage choisi */
+  restart: (mode?: StartMode) => Promise<void>;
+  stopDyn: () => void;
+  setSpeed: (v: number) => void;
+  injectTracer: () => Promise<void>;
   setChemistry: (c: ComponentSpec[], r: ReactionSpec[]) => void;
 }
 
@@ -51,6 +64,8 @@ function initial(): { fs: Flowsheet; presetId: string | null } {
 function persist(fs: Flowsheet) { try { localStorage.setItem(KEY, JSON.stringify(fs)); } catch { /* quota ou navigation privée */ } }
 const freshId = (used: string[], prefix: string) => { let i = 1; while (used.includes(`${prefix}${i}`)) i++; return `${prefix}${i}`; };
 
+const widen = (a: ThermalRange, b: ThermalRange): ThermalRange => ({ min: Math.min(a.min, b.min), max: Math.max(a.max, b.max) });
+
 let timer: ReturnType<typeof setTimeout> | undefined, running = false, again = false;
 
 export const useApp = create<AppState>()((set, get) => {
@@ -60,12 +75,44 @@ export const useApp = create<AppState>()((set, get) => {
     running = true;
     set({ busy: true });
     try {
-      const result = await engine.solveSteady(get().fs);
-      if (!again) set({ result, range: rangeOf(result), engineError: null });
+      const fs = get().fs, dyn = get().dyn;
+      if (dyn) {
+        const i = await engine.dynUpdate(fs);
+        if (i && get().dyn) set((s) => ({ result: i.result, range: widen(s.range, rangeOf(i.result)), engineError: null, dyn: s.dyn && { ...s.dyn, horizon: i.horizon, units: i.dynamic, ...(i.reset ? { hist: {}, tInj: null } : {}) } }));
+      } else {
+        const result = await engine.solveSteady(fs);
+        if (!again && !get().dyn) set({ result, range: rangeOf(result), engineError: null });
+      }
+      if (get().rtd) set({ rtd: await engine.runRtdPulse(fs) });
     } catch (e) { set({ engineError: e instanceof Error ? e.message : String(e) }); }
     running = false;
     if (again) { again = false; void run(); } else set({ busy: false });
   };
+  /** Boucle de lecture : dix images par seconde, le pas simulé suit le temps réel écoulé */
+  let token = 0;
+  const loop = async (me: number) => {
+    let last = performance.now();
+    while (me === token && get().dyn?.playing) {
+      const now = performance.now(), d = get().dyn!, dt = (Math.min(250, Math.max(16, now - last)) / 1000) * d.speed;
+      last = now;
+      try {
+        const r = await engine.stepDynamic(dt);
+        if (me !== token || !get().dyn || !r) return;
+        // Un lot s'arrête à la fin de sa recette
+        const batch = d.units.length > 0 && d.units.every((id) => ['semi_batch', 'cip_line'].includes(get().fs.nodes.find((n) => n.id === id)?.type ?? '')), done = batch && (r.time ?? 0) >= d.horizon && (r.time ?? 0) - dt < d.horizon;
+        set((s) => ({ result: r, range: widen(s.range, rangeOf(r)), dyn: s.dyn && { ...s.dyn, playing: s.dyn.playing && !done, hist: record(s.dyn.hist, r) }, ...(done ? { notice: { text: 'Cycle terminé.' } } : {}) }));
+      } catch (e) { set((s) => ({ engineError: e instanceof Error ? e.message : String(e), dyn: s.dyn && { ...s.dyn, playing: false } })); return; }
+      await new Promise((ok) => setTimeout(ok, Math.max(0, 100 - (performance.now() - now))));
+    }
+  };
+  const start = async (mode: StartMode, playing: boolean) => {
+    const old = get().dyn, me = ++token, i = await engine.dynStart(get().fs, mode);
+    if (me !== token) return;
+    const auto = SPEEDS.reduce((a, v) => (Math.abs(Math.log(v / (i.horizon / 40 || 1))) < Math.abs(Math.log(a / (i.horizon / 40 || 1))) ? v : a), 1);
+    set({ result: i.result, range: rangeOf(i.result), dyn: { playing, speed: old?.speed ?? auto, mode, horizon: i.horizon, units: i.dynamic, tInj: null, hist: record({}, i.result) } });
+    if (playing) void loop(me);
+  };
+  const halt = () => { token++; if (get().dyn) { set({ dyn: null }); void engine.dynStop(); } };
   const schedule = (ms = 120) => { clearTimeout(timer); timer = setTimeout(() => void run(), ms); };
   const commit = (fs: Flowsheet, solve = true) => { persist(fs); if (solve) schedule(); };
   const first = initial();
@@ -73,10 +120,11 @@ export const useApp = create<AppState>()((set, get) => {
 
   return {
     fs: first.fs, presetId: first.presetId, loadId: 0, result: null, range: rangeOf(null), busy: true, engineError: null,
-    selected: null, view: 'scinde', editor: false, past: [], notice: null,
+    selected: null, view: 'scinde', editor: false, past: [], notice: null, dyn: null, rtd: null,
 
     load: (fs, presetId = null) => {
-      set((s) => ({ fs: structuredClone(fs), presetId, loadId: s.loadId + 1, selected: null, past: [...s.past.slice(-30), s.fs], result: null }));
+      halt();
+      set((s) => ({ fs: structuredClone(fs), presetId, loadId: s.loadId + 1, selected: null, past: [...s.past.slice(-30), s.fs], result: null, rtd: null }));
       commit(get().fs);
     },
     importJson: (text) => {
@@ -126,6 +174,25 @@ export const useApp = create<AppState>()((set, get) => {
       d.edges = d.edges.filter((x) => !(x.target === e.target && x.targetPort === e.targetPort) && !(x.source === e.source && x.sourcePort === e.sourcePort));
       d.edges.push({ ...e, id: freshId(d.edges.map((x) => x.id), 'c') });
     }),
+    play: async () => {
+      const d = get().dyn;
+      if (!d) { await start('permanent', true); if (get().dyn && !get().dyn!.units.length) set({ notice: { text: 'Aucun équipement de ce procédé n\'a de modèle dynamique : il reste en régime permanent.' } }); return; }
+      if (d.playing) return;
+      set({ dyn: { ...d, playing: true } }); void loop(++token);
+    },
+    pause: () => set((s) => ({ dyn: s.dyn && { ...s.dyn, playing: false } })),
+    restart: (mode) => start(mode ?? get().dyn?.mode ?? 'permanent', get().dyn?.playing ?? false),
+    stopDyn: () => { halt(); schedule(0); },
+    setSpeed: (speed) => set((s) => ({ dyn: s.dyn && { ...s.dyn, speed } })),
+    injectTracer: async () => {
+      const rtd = await engine.runRtdPulse(get().fs), sel = get().selected, id = sel?.kind === 'node' && rtd.some((r) => r.nodeId === sel.id) ? sel.id : undefined;
+      if (!rtd.length) { set({ notice: { text: 'Aucun équipement de ce procédé n\'a de distribution des temps de séjour calculable.', error: true } }); return; }
+      set({ rtd });
+      if (!get().dyn) await start('permanent', false);
+      const done = await engine.dynInject(id);
+      if (done.length) { const tau = rtd.find((r) => done.includes(r.nodeId))?.tau ?? 1, speed = SPEEDS.filter((v) => v <= tau / 6).pop() ?? 1; set((s) => ({ dyn: s.dyn && { ...s.dyn, tInj: s.result?.time ?? 0, speed: s.dyn.playing ? s.dyn.speed : speed } })); await get().play(); }
+      else if (!get().dyn?.units.length) halt();
+    },
     setChemistry: (compounds, reactions) => get().edit((d) => { d.compounds = compounds; d.reactions = reactions; }),
   };
 });

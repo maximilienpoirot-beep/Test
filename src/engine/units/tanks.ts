@@ -1,6 +1,7 @@
 /** Dynamique de cuves agitées liquides en série : état [N_i (mol), T] par cuve. Sert au RPA, à la cascade et au piston liquide. */
 import type { Params, StreamState, UnitResult } from '../schema';
 import type { CompiledReaction } from '../kinetics';
+import { integrate } from '../numerics';
 import type { Thermo } from '../thermo';
 import { activeReactions, alert, conversion, limitingReactant, M, numP, profile, result, strP, type DynamicModel, type UnitContext } from './base';
 
@@ -51,7 +52,7 @@ export function tanksDynamic(count: (p: Params) => number, volume: (p: Params) =
   };
   return {
     applies: ({ in: s }, p) => strP(p, 'phase', 'auto') !== 'G' && s.QL > 0 && s.beta < 0.05,
-    init: ({ in: s }, p, { th }, ss, cold) => {
+    init: ({ in: s }, p, { th, rx }, ss, cold) => {
       const k = count(p), V = volume(p) / k, y: number[] = [];
       for (let j = 0; j < k; j++) {
         const o = !cold && ss ? ss.outlets.out : s;
@@ -61,6 +62,8 @@ export function tanksDynamic(count: (p: Params) => number, volume: (p: Params) =
         y.push(...base.n.map((b) => (b / v) * V), base.T);
       }
       if (!cold && ss && k > 1 && ss.visual.T.length >= k) for (let j = 0; j < k; j++) y[j * (th.n + 1) + th.n] = ss.visual.T[Math.round((j * (ss.visual.T.length - 1)) / (k - 1))];
+      // Plusieurs cuves : on laisse le profil s'établir à alimentation constante avant t = 0
+      if (!cold && ss && k > 1) return integrate((_t, v) => eva(v, s, p, { th, rx }).flatMap((c) => [...c.dn, c.dT]), y, 0, (6 * V * k) / (s.QL || 1), { rtol: 1e-6, atol: 1e-3 }).y;
       return y;
     },
     deriv: (_t, y, { in: s }, p, ctx) => eva(y, s, p, ctx).flatMap((c) => [...c.dn, c.dT]),
