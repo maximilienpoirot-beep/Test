@@ -1,7 +1,6 @@
 /** Alimentation, sortie, mélangeur, diviseur, pompe/compresseur, vanne. */
-import type { StreamState } from '../schema';
 import { R, type ForcePhase } from '../thermo';
-import { alert, G, M, N, numP, PIN, POUT, recP, result, S, strP, type UnitModel } from './base';
+import { alert, G, M, N, numP, PIN, POUT, recP, result, S, scale, strP, type UnitModel } from './base';
 
 export const feed: UnitModel = {
   type: 'feed', label: 'Alimentation', category: 'Boucles & Utilitaires', description: 'Source de matière à T, P et composition fixées',
@@ -48,10 +47,6 @@ export const mixer: UnitModel = {
     });
   },
 };
-
-const scale = (s: StreamState, k: number): StreamState => ({
-  ...s, n: s.n.map((v) => v * k), nL: s.nL.map((v) => v * k), nV: s.nV.map((v) => v * k), H: s.H * k, m: s.m * k, QL: s.QL * k, QV: s.QV * k,
-});
 
 export const splitter: UnitModel = {
   type: 'splitter', label: 'Diviseur / Purge', category: 'Boucles & Utilitaires', description: 'Sépare un courant en deux flux de même composition',

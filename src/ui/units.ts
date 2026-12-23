@@ -8,7 +8,7 @@ const DEF: Record<Dim, UnitDef> = {
   pression: { unit: 'bar', k: 1e-5 }, perteCharge: { unit: 'mbar', k: 1e-2 }, debitMol: { unit: 'kmol/h', k: 3.6 }, debitMasse: { unit: 'kg/h', k: 3600 },
   debitVol: { unit: 'L/min', k: 60000 }, puissance: { unit: 'kW', k: 1e-3 }, volume: { unit: 'm³', k: 1 }, longueur: { unit: 'm', k: 1 }, petiteLongueur: { unit: 'mm', k: 1000 },
   surface: { unit: 'm²', k: 1 }, temps: { unit: 's', k: 1 }, UA: { unit: 'kW/K', k: 1e-3 }, U: { unit: 'W/m²/K', k: 1 }, vitesse: { unit: 'm/s', k: 1 },
-  concentration: { unit: 'mol/L', k: 1e-3 }, masse: { unit: 'kg', k: 1 }, masseVol: { unit: 'kg/m³', k: 1 }, taux: { unit: '1/h', k: 3600 },
+  micron: { unit: 'µm', k: 1e6 }, duree: { unit: 'min', k: 1 / 60 }, concentration: { unit: 'mol/L', k: 1e-3 }, masse: { unit: 'kg', k: 1 }, masseVol: { unit: 'kg/m³', k: 1 }, taux: { unit: '1/h', k: 3600 },
   resGateau: { unit: 'm/kg', k: 1 }, resSupport: { unit: '1/m', k: 1 }, viscosite: { unit: 'mPa·s', k: 1000 },
 };
 export const unitOf = (d: Dim) => DEF[d].unit;

@@ -93,12 +93,19 @@ export function result(outlets: Record<string, StreamState>, over: Partial<UnitR
 
 export const G = 9.80665;
 
+/** Fraction k d'un courant, à composition et état inchangés */
+export const scale = (s: StreamState, k: number): StreamState => ({
+  ...s, n: s.n.map((v) => v * k), nL: s.nL.map((v) => v * k), nV: s.nV.map((v) => v * k), H: s.H * k, m: s.m * k, QL: s.QL * k, QV: s.QV * k,
+});
+
 /** Conversion d'un réactif entre deux courants */
 export const conversion = (a: StreamState, b: StreamState, i: number) => (a.n[i] > 0 ? (a.n[i] - b.n[i]) / a.n[i] : 0);
 
 /** Réactif limitant : plus petit n_i/|ν_i| parmi les réactifs réellement alimentés */
 export function limitingReactant(n: number[], rx: CompiledReaction[]): number {
   let best = -1, q = Infinity;
-  for (const r of rx) for (let i = 0; i < n.length; i++) if (r.nu[i] < 0 && n[i] > 0 && n[i] / -r.nu[i] < q) { q = n[i] / -r.nu[i]; best = i; }
+  // En polymérisation, la conversion suivie est celle du monomère, pas celle de l'amorceur
+  const poly = rx.filter((r) => r.spec.kinetics.type === 'polymerisation');
+  for (const r of poly.length ? poly : rx) for (let i = 0; i < n.length; i++) if (r.nu[i] < 0 && n[i] > 0 && n[i] / -r.nu[i] < q) { q = n[i] / -r.nu[i]; best = i; }
   return best;
 }

@@ -192,7 +192,7 @@ export interface DiagnosticAlert {
 export type Dim =
   | 'none' | 'fraction' | 'temperature' | 'dT' | 'pression' | 'debitMol' | 'debitMasse' | 'debitVol'
   | 'puissance' | 'volume' | 'longueur' | 'petiteLongueur' | 'surface' | 'temps' | 'UA' | 'U' | 'vitesse'
-  | 'concentration' | 'masse' | 'masseVol' | 'taux' | 'perteCharge' | 'resGateau' | 'resSupport' | 'viscosite';
+  | 'micron' | 'duree' | 'concentration' | 'masse' | 'masseVol' | 'taux' | 'perteCharge' | 'resGateau' | 'resSupport' | 'viscosite';
 
 export interface Metric { key: string; label: string; value: number; dim: Dim }
 
