@@ -5,6 +5,9 @@ import * as THREE from 'three';
 import { fullParams } from '../engine/flowsheet';
 import type { UnitType } from '../engine/schema';
 import { useApp } from '../store';
+import { useScene } from '../store/scene';
+import { Skin } from './hologram/skin';
+import { HOLO, levelOf } from './hologram/theme';
 import type { Placed } from './layout';
 import { reduced, type UnitProps } from './parts';
 import { AirCooler, DoublePipe, Plates, ReboilerCondenser, ShellTube } from './units/exchangers';
@@ -19,8 +22,9 @@ const DRAW: Record<UnitType, (q: UnitProps) => ReactNode> = {
   flash_vl: (q) => <FlashDrum {...q} />, distillation_trays: (q) => <TrayColumn {...q} />, packed_column: (q) => <PackedColumn {...q} />, decanter_ll: (q) => <Decanter {...q} />, hydrocyclone: (q) => <Cyclone {...q} />, evaporator_multi_effect: (q) => <Evaporator {...q} />, filter: (q) => <FilterPress {...q} />, cip_line: (q) => <CipLine {...q} />,
 };
 
-function Halo({ u, level }: { u: Placed; level: 'critique' | 'attention' }) {
-  const ref = useRef<THREE.Group>(null), color = level === 'critique' ? '#e0302f' : '#f0a51e', R = Math.hypot(u.geo.w, u.geo.d) / 2 + 0.15;
+function Halo({ u, level, holo }: { u: Placed; level: 'critique' | 'attention'; holo: boolean }) {
+  // Halo additif natif : la bibliothèque de post-traitement n'accepte pas la version de three installée
+  const ref = useRef<THREE.Group>(null), color = holo ? (level === 'critique' ? HOLO.red : HOLO.amber) : level === 'critique' ? '#e0302f' : '#f0a51e', blending = holo ? THREE.AdditiveBlending : THREE.NormalBlending, R = Math.hypot(u.geo.w, u.geo.d) / 2 + 0.15;
   useFrame(({ clock }) => {
     if (!ref.current || reduced) return;
     const s = 0.5 + 0.5 * Math.sin(clock.elapsedTime * (level === 'critique' ? 5 : 2.4));
@@ -28,23 +32,23 @@ function Halo({ u, level }: { u: Placed; level: 'critique' | 'attention' }) {
   });
   return (
     <group ref={ref}>
-      <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[R, R + 0.18, 64]} /><meshBasicMaterial color={color} transparent opacity={0.8} side={THREE.DoubleSide} /></mesh>
-      <mesh position={[0, u.geo.h / 2, 0]} scale={[u.geo.w * 0.62, u.geo.h * 0.62, Math.max(u.geo.d, 1) * 0.72]} raycast={() => null}><sphereGeometry args={[1, 32, 20]} /><meshBasicMaterial color={color} transparent opacity={0.1} depthWrite={false} side={THREE.BackSide} /></mesh>
+      <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[R, R + 0.18, 64]} /><meshBasicMaterial color={color} transparent opacity={0.8} side={THREE.DoubleSide} blending={blending} /></mesh>
+      <mesh position={[0, u.geo.h / 2, 0]} scale={[u.geo.w * 0.62, u.geo.h * 0.62, Math.max(u.geo.d, 1) * 0.72]} raycast={() => null}><sphereGeometry args={[1, 32, 20]} /><meshBasicMaterial color={color} transparent opacity={0.1} depthWrite={false} side={THREE.BackSide} blending={blending} /></mesh>
     </group>
   );
 }
 
 export function Unit({ u }: { u: Placed }) {
-  const r = useApp((s) => s.result?.nodes[u.id]), node = useApp((s) => s.fs.nodes.find((n) => n.id === u.id)), sel = useApp((s) => s.selected?.kind === 'node' && s.selected.id === u.id), select = useApp((s) => s.select);
+  const r = useApp((s) => s.result?.nodes[u.id]), node = useApp((s) => s.fs.nodes.find((n) => n.id === u.id)), sel = useApp((s) => s.selected?.kind === 'node' && s.selected.id === u.id), select = useApp((s) => s.select), holo = useScene((s) => s.holo);
   if (!node) return null;
-  const level = r?.alerts.some((a) => a.level === 'critique') ? 'critique' : r?.alerts.some((a) => a.level === 'attention') ? 'attention' : null;
+  const level = levelOf(r);
   return (
-    <group position={[u.x, 0, u.z]} onClick={(e) => { if (e.delta > 4) return; e.stopPropagation(); select({ kind: 'node', id: u.id }); }} onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }} onPointerOut={() => { document.body.style.cursor = ''; }}>
-      {DRAW[u.type]({ r, p: fullParams(node), id: u.id })}
+    <group position={[u.x, 0, u.z]} onClick={(e) => { if (e.delta > 4) return; e.stopPropagation(); select({ kind: 'node', id: u.id }); }} onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; useScene.getState().setHovered(u.id); }} onPointerOut={() => { document.body.style.cursor = ''; if (useScene.getState().hovered === u.id) useScene.getState().setHovered(null); }}>
+      <Skin on={holo} level={level}>{DRAW[u.type]({ r, p: fullParams(node), id: u.id })}</Skin>
       {/* Volume invisible : cible de clic plus large que les pièces */}
       <mesh position={[0, u.geo.h / 2, 0]} scale={[u.geo.w, u.geo.h, u.geo.d]} visible={false}><boxGeometry /></mesh>
-      {sel && <mesh position={[0, 0.025, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[Math.hypot(u.geo.w, u.geo.d) / 2, Math.hypot(u.geo.w, u.geo.d) / 2 + 0.1, 64]} /><meshBasicMaterial color="#1f6fd0" /></mesh>}
-      {level && <Halo u={u} level={level} />}
+      {sel && !holo && <mesh position={[0, 0.025, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[Math.hypot(u.geo.w, u.geo.d) / 2, Math.hypot(u.geo.w, u.geo.d) / 2 + 0.1, 64]} /><meshBasicMaterial color="#1f6fd0" /></mesh>}
+      {level !== 'nominal' && <Halo u={u} level={level} holo={holo} />}
     </group>
   );
 }

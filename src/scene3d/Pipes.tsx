@@ -3,6 +3,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useApp } from '../store';
+import { useScene } from '../store/scene';
+import { Skin } from './hologram/skin';
 import type { Route } from './layout';
 import { GEO, reduced, STEEL, toColor } from './parts';
 
@@ -78,11 +80,12 @@ function Particles({ routes }: { routes: Route[] }) {
 }
 
 export function Pipes({ routes }: { routes: Route[] }) {
+  const holo = useScene((s) => s.holo);
   return (
     <group>
       {routes.map((r) => <Pipe key={r.id} route={r} />)}<Particles routes={routes} />
       {/* Supports sous les longs tronçons horizontaux */}
-      {routes.flatMap((r) => r.pts.slice(1).flatMap((q, i) => { const p = r.pts[i], l = Math.hypot(q[0] - p[0], q[2] - p[2]); if (l < 3.4 || p[1] < 0.5 || Math.abs(p[1] - q[1]) > 0.01) return []; return [<mesh key={`${r.id}${i}`} geometry={GEO.box} material={STEEL} position={[(p[0] + q[0]) / 2, (p[1] - 0.12) / 2, (p[2] + q[2]) / 2]} scale={[0.07, p[1] - 0.12, 0.07]} />]; }))}
+      <Skin on={holo} level="nominal">{routes.flatMap((r) => r.pts.slice(1).flatMap((q, i) => { const p = r.pts[i], l = Math.hypot(q[0] - p[0], q[2] - p[2]); if (l < 3.4 || p[1] < 0.5 || Math.abs(p[1] - q[1]) > 0.01) return []; return [<mesh key={`${r.id}${i}`} geometry={GEO.box} material={STEEL} position={[(p[0] + q[0]) / 2, (p[1] - 0.12) / 2, (p[2] + q[2]) / 2]} scale={[0.07, p[1] - 0.12, 0.07]} />]; }))}</Skin>
     </group>
   );
 }

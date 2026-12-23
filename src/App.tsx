@@ -6,6 +6,8 @@ import { Library } from './components/Library';
 import Pfd from './components/pfd/Pfd';
 import { StatusBar } from './components/StatusBar';
 import { useApp } from './store';
+import { useScene } from './store/scene';
+import { useShortcuts } from './components/jarvis/useShortcuts';
 import { THERMAL_GRADIENT } from './ui/thermal';
 import { show } from './ui/units';
 
@@ -17,7 +19,8 @@ function ThermalLegend() {
 }
 
 export function App() {
-  const view = useApp((s) => s.view), notice = useApp((s) => s.notice), setNotice = useApp((s) => s.setNotice);
+  const view = useApp((s) => s.view), notice = useApp((s) => s.notice), setNotice = useApp((s) => s.setNotice), holo = useScene((s) => s.holo);
+  useShortcuts();
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(null), notice.error ? 8000 : 3500); return () => clearTimeout(t); }, [notice, setNotice]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); useApp.getState().undo(); } };
@@ -31,7 +34,7 @@ export function App() {
         {view !== 'usine' && <Library />}
         <div className="views">
           {view !== 'usine' && <section className="pane" aria-label="Schéma de procédé"><Pfd /></section>}
-          {view !== 'pfd' && <section className="pane plant" aria-label="Usine 3D"><Suspense fallback={<p className="loading">Chargement de la vue 3D…</p>}><Plant /></Suspense></section>}
+          {view !== 'pfd' && <section className={`pane plant ${holo ? 'holo' : ''}`} aria-label="Usine 3D"><Suspense fallback={<p className="loading">Chargement de la vue 3D…</p>}><Plant /></Suspense></section>}
           <ThermalLegend />
         </div>
         <Inspector />
