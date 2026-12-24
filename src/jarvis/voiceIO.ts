@@ -1,4 +1,6 @@
 /** Entrée et sortie vocales derrière deux interfaces : un autre moteur peut les remplacer sans toucher au reste. */
+import { isWebKit, refusal } from './host';
+
 export interface SpeechHandlers { onText: (text: string, final: boolean) => void; onEnd: () => void; onError: (message: string, fatal: boolean) => void }
 export interface SpeechInput { readonly supported: boolean; start: (h: SpeechHandlers) => void; /** Fin d'écoute, le texte entendu est rendu */ stop: () => void; /** Fin d'écoute, rien n'est rendu */ abort: () => void }
 export interface TtsProvider { readonly supported: boolean; speak: (text: string) => void; cancel: () => void }
@@ -22,7 +24,7 @@ export class WebSpeechInput implements SpeechInput {
     const r = new C(); this.rec = r;
     r.lang = 'fr-FR'; r.continuous = true; r.interimResults = true;
     r.onresult = (e) => { const all = Array.from(e.results); h.onText(all.map((x) => x[0].transcript).join(' ').replace(/\s+/g, ' ').trim(), all.every((x) => x.isFinal)); };
-    r.onerror = (e) => { if (e.error !== 'aborted') h.onError(...(ERRORS[e.error] ?? [`Reconnaissance vocale interrompue (${e.error}).`, false])); };
+    r.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') h.onError(refusal('Micro', ERRORS[e.error][0]), true); else if (e.error !== 'aborted') h.onError(...(ERRORS[e.error] ?? [`Reconnaissance vocale interrompue (${e.error}).`, false])); };
     r.onend = () => { if (this.rec === r) this.rec = null; h.onEnd(); };
     try { r.start(); } catch { this.rec = null; h.onError('Le micro est déjà utilisé.', false); h.onEnd(); }
   }
@@ -44,6 +46,8 @@ export class BrowserTts implements TtsProvider {
   get supported() { return typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined'; }
   /** Une voix française installée sur l'appareil d'abord : elle marche hors ligne */
   private voice() { const fr = speechSynthesis.getVoices().filter((v) => /^fr/i.test(v.lang)), mark = (v: SpeechSynthesisVoice) => (/^fr[-_]FR$/i.test(v.lang) ? 4 : 0) + (/natural|premium|enhanced|am[ée]lior/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0); return fr.sort((a, b) => mark(b) - mark(a))[0]; }
+  /** Safari ne laisse parler une page qu'après une première lecture lancée par un geste : on la fait muette */
+  unlock() { if (!this.supported || this.current) return; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
   speak(text: string) {
     if (!this.supported) return;
     this.cancel();
@@ -59,6 +63,7 @@ export class MicMeter {
   private stream: MediaStream | null = null; private ctx: AudioContext | null = null; private an: AnalyserNode | null = null; private buf = new Uint8Array(512); private turn = 0;
   async start() {
     const me = ++this.turn;
+    if (isWebKit()) return;
     try {
       const s = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (me !== this.turn) { s.getTracks().forEach((t) => t.stop()); return; }

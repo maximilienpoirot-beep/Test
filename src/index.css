@@ -90,6 +90,7 @@
 
 @media (max-width: 1180px) { .tool span { display: none; } .work { grid-template-columns: 168px minmax(0, 1fr) 320px; } .work.usine { grid-template-columns: minmax(0, 1fr) 320px; } .top > select { width: 200px; } }
 @media (max-width: 1180px) { .player .lbl { display: none; } .bar { gap: 12px; } }
+@media (max-width: 960px) { .top h1 { display: none; } .top { gap: 8px; } .work { grid-template-columns: 148px minmax(0, 1fr) 272px; } .work.usine { grid-template-columns: minmax(0, 1fr) 280px; } }
 @media (max-width: 800px) {
   .player .lbl { display: inline; }
   body { overflow: auto; } .app { height: auto; min-height: 100%; grid-template-rows: auto auto auto; } .top { flex-wrap: wrap; gap: 8px; } .top > select { flex: 1; } .top .grow { display: none; }
@@ -143,3 +144,5 @@
 .hand { position: fixed; left: 210px; bottom: 90px; width: 224px; background: var(--jbg); border-radius: 8px; box-shadow: 0 0 0 1px var(--jline), 0 8px 26px #0b1a2a2e; overflow: hidden; } .hand header { display: flex; align-items: center; gap: 4px; padding: 5px 6px 5px 11px; cursor: move; touch-action: none; user-select: none; } .hand b { font: 600 14px var(--cond); } .hand p { padding: 6px 11px 9px; font-size: 12.5px; line-height: 1.35; color: var(--jsoft); } .hand p button { border: 1px solid var(--jline); border-radius: 6px; padding: 4px 10px; }
 .hview { position: relative; aspect-ratio: 4 / 3; background: #0a1420; } .hview[hidden], .hand.min .hview { display: none; } .hview video, .hview canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .hview video { transform: scaleX(-1); }
 .hcursor { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 2px solid #0e7490; border-radius: 50%; pointer-events: none; z-index: 5; } .hcursor::after { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: #0e7490; } .hcursor.on { background: #0e749033; } .holo .hcursor { border-color: #00e5ff; } .holo .hcursor::after { background: #00e5ff; }
+/* Doigt : cibles plus grandes, et 16 px au moins pour que Safari n'agrandisse pas la page à la saisie */
+@media (pointer: coarse) { .jpanel form input, select, .txt, .num input { font-size: 16px; } .jpanel form button { min-width: 44px; min-height: 40px; display: grid; place-items: center; } .copilot .icon, .top .tool { min-width: 40px; min-height: 40px; justify-content: center; } .jchips button, .jask button, .jhand { min-height: 38px; } .orb { width: 56px; height: 56px; -webkit-touch-callout: none; -webkit-user-select: none; } }

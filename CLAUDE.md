@@ -27,9 +27,10 @@ Couche optionnelle au-dessus du store : la supprimer ne doit rien casser. Sans c
 - `gestures.ts` (logique pure, testée), `handGestures.ts` (caméra, chargé au clic). Aucune image ne quitte le navigateur.
 - `src/scene3d/hologram/` : mode hologramme. Halos natifs : `postprocessing` n'accepte pas la version de three installée.
 - `@mediapipe/tasks-vision` est figé en 0.10.35 : les versions 1.x contrôlées envoient des statistiques d'usage à Google. Ne pas mettre à jour sans vérifier ce point.
+- `host.ts` : particularités de Safari et de la page hébergée sur claude.ai (iPad). Pour cette page, compiler avec `VITE_HAND_MODEL_URL=./assets/hand_landmarker.task` et joindre le modèle : les autres sites y sont bloqués.
 - Raccourcis : `H` hologramme, `V` maintenu pour parler, `Échap` arrête voix et caméra.
 
-Variables de `.env` (voir `.env.example`), lues par `server/jarvisProxy.ts` uniquement. Jamais de préfixe `VITE_` : il les mettrait dans le bundle.
+Variables de `.env` (voir `.env.example`), lues par `server/jarvisProxy.ts` uniquement. Jamais de préfixe `VITE_` pour un secret : il le mettrait dans le bundle.
 - `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` : nécessaires toutes les deux pour l'IA ; `ANTHROPIC_EFFORT` : optionnel
 - `JARVIS_FALLBACKS=off`, `JARVIS_RATE_PER_MIN`, `JARVIS_HOSTS`, `PORT`, `HOST` : optionnels
 

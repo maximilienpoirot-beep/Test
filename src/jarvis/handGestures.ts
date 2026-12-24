@@ -7,10 +7,12 @@ import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?ur
 import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_internal.js?url';
 import { camera } from '../scene3d/hologram/cameraBus';
 import { useScene } from '../store/scene';
+import { refusal } from './host';
 import { HandEngine, type HandAction, type Pt } from './gestures';
 import { useHands } from './handStore';
 
-const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+/** `VITE_HAND_MODEL_URL` à la compilation : modèle servi avec la page, pour un hébergement qui bloque les autres sites */
+const MODEL: string = import.meta.env.VITE_HAND_MODEL_URL || 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 /** Intervalle entre deux analyses : 25 par seconde suffisent et laissent du temps au rendu 3D */
 const PERIOD = 40;
 interface Run { stream: MediaStream | null; detector: HandLandmarker | null; raf: number; video: HTMLVideoElement; draw: (p: Pt[] | null) => void }
@@ -21,10 +23,12 @@ const CAMERA: Record<string, string> = { NotAllowedError: 'Caméra refusée. Aut
 
 async function openCamera(): Promise<MediaStream> {
   if (!navigator.mediaDevices?.getUserMedia) throw new HandError('Ce navigateur ne donne pas accès à la caméra (une page en https ou localhost est nécessaire).');
-  try { return await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: 640, height: 480, facingMode: 'user' } }); } catch (e) { throw new HandError(CAMERA[e instanceof Error ? e.name : ''] ?? 'La caméra n\'a pas pu démarrer.'); }
+  try { return await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: 640, height: 480, facingMode: 'user' } }); } catch (e) { const name = e instanceof Error ? e.name : ''; throw new HandError(name === 'NotAllowedError' ? refusal('Caméra', CAMERA[name]) : CAMERA[name] ?? 'La caméra n\'a pas pu démarrer.'); }
 }
+/** Le cache peut être interdit (page isolée, navigation privée) : la lecture de `caches` elle-même lève alors une erreur */
+async function openCache(): Promise<Cache | undefined> { try { return await globalThis.caches?.open('simulateur-procedes:gestes'); } catch { return undefined; } }
 async function loadModel(): Promise<Uint8Array> {
-  const cache = await globalThis.caches?.open('simulateur-procedes:gestes').catch(() => undefined), kept = await cache?.match(MODEL);
+  const cache = await openCache(), kept = await cache?.match(MODEL);
   if (kept) return new Uint8Array(await kept.arrayBuffer());
   const r = await fetch(MODEL, { credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => null);
   if (!r?.ok) throw new HandError('Le modèle de détection de main n\'a pas pu être téléchargé : une connexion est nécessaire à la première activation.');

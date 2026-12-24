@@ -1,9 +1,9 @@
 /** Appui pour parler : écoute, coupe la parole en cours, transmet la phrase à la session. */
 import { onReply, submit } from './session';
 import { useJarvis } from './store';
-import { BrowserTts, MicMeter, WebSpeechInput, type SpeechInput, type TtsProvider } from './voiceIO';
+import { BrowserTts, MicMeter, WebSpeechInput, type SpeechInput } from './voiceIO';
 
-const input: SpeechInput = new WebSpeechInput(), tts: TtsProvider = new BrowserTts((speaking) => useJarvis.setState({ speaking })), meter = new MicMeter();
+const input: SpeechInput = new WebSpeechInput(), tts = new BrowserTts((speaking) => useJarvis.setState({ speaking })), meter = new MicMeter();
 export const micLevel = () => meter.level();
 export const canListen = () => input.supported;
 export const stopSpeaking = () => tts.cancel();
@@ -33,6 +33,8 @@ export function cancelListening() { if (!useJarvis.getState().listening) return;
 export function startVoice(): () => void {
   // Chrome ne charge la liste des voix qu'après un premier appel
   if (tts.supported) speechSynthesis.getVoices();
+  const unlock = () => tts.unlock();
+  window.addEventListener('click', unlock, { once: true });
   const off = onReply((t) => { const s = useJarvis.getState(); if (!s.muted && !s.listening) tts.speak(t); }), off2 = useJarvis.subscribe((s, p) => { if ((s.muted && !p.muted) || (s.busy && !p.busy)) tts.cancel(); });
-  return () => { off(); off2(); tts.cancel(); cancelListening(); };
+  return () => { window.removeEventListener('click', unlock); off(); off2(); tts.cancel(); cancelListening(); };
 }
