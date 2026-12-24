@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { ChemistryDialog } from './components/chem/ChemistryDialog';
 import { ProjectsDialog } from './components/atelier/ProjectsDialog';
 import { useProjects } from './store/projects';
+import { StudyDialog } from './components/study/StudyDialog';
 import { Header } from './components/Header';
 import { Inspector } from './components/Inspector';
 import { Library } from './components/Library';
@@ -47,6 +48,7 @@ export function App() {
       <StatusBar />
       <ChemistryDialog />
       <ProjectsDialog />
+      <StudyDialog />
       {notice && <div className={`toast ${notice.error ? 'error' : ''}`} role="status">{notice.text}</div>}
     </div>
   );

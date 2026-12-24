@@ -60,6 +60,20 @@ describe('parseur local français', () => {
     expect(p.kind === 'calls' && p.calls.map((c) => c.name === 'compare_scenarios' && c.input.patches[0].value)).toEqual([0, 10]);
   });
 
+  it.each([
+    ['Quel volume pour 90 % de conversion ?', 'cstr', { unitId: 'R1', paramKey: 'V', output: 'conversion', target: 90, unit: '%' }],
+    ['quel volume du réacteur faut-il pour atteindre 90 pour cent de conversion', 'cstr', { unitId: 'R1', paramKey: 'V', output: 'conversion', target: 90, unit: '%' }],
+    ['Trouve le volume pour une conversion de 85 %', 'cstr', { unitId: 'R1', paramKey: 'V', output: 'conversion', target: 85, unit: '%' }],
+    ['Combien de plateaux pour une pureté du distillat de 95 % ?', 'distillation', { unitId: 'C1', paramKey: 'N', output: 'purete du distillat', target: 95, unit: '%' }],
+    ['quel taux de reflux donne 95 % de pureté du distillat', 'distillation', { unitId: 'C1', paramKey: 'R', output: 'purete du distillat', target: 95, unit: '%' }],
+  ])('objectif : %s', (t, id, input) => expect(one(t, id)).toEqual({ name: 'find_value_for_target', input }));
+  it.each([
+    ['Fais varier le volume de 1 à 3 m³', 'cstr', { unitId: 'R1', paramKey: 'V', min: 1, max: 3, rangeUnit: 'm3', showCurve: true }],
+    ['fais varier la purge entre 2 % et 20 %', 'boucle', { unitId: 'P1', paramKey: 'purge', min: 2, max: 20, rangeUnit: '%', showCurve: true }],
+    ['fais varier le reflux', 'distillation', { unitId: 'C1', paramKey: 'R', showCurve: true }],
+    ['Trace la conversion en fonction du volume', 'cstr', { unitId: 'R1', paramKey: 'V', outputs: ['conversion'], showCurve: true }],
+  ])('balayage : %s', (t, id, input) => expect(one(t, id)).toEqual({ name: 'sweep_unit_param', input }));
+
   it('rejette ce qui est ambigu ou hors de portée, avec une raison', () => {
     expect(rejected('augmente la température du caloporteur de 10 %', 'cstr')).toMatch(/degrés/);
     expect(rejected('passe la pression à 3 bar')).toMatch(/Plusieurs/);

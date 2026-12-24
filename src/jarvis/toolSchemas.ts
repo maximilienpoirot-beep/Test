@@ -13,6 +13,13 @@ const patch = {
 };
 const patchSchema = z.strictObject(patch);
 
+const range = {
+  min: z.number().optional().describe('Début de la plage explorée, dans `rangeUnit`. Absent : plage choisie autour de la valeur actuelle'),
+  max: z.number().optional().describe('Fin de la plage explorée'),
+  rangeUnit: z.string().optional().describe('Unité de `min` et `max` ; absente : unité affichée par l\'interface'),
+};
+const output = z.string().min(1).describe('Nom d\'un résultat tel que renvoyé par inspect_unit (ex. « Conversion », « Pureté du distillat »), ou « Température », « Teneur en <composé> » d\'une sortie');
+
 export const SCHEMAS = {
   get_simulation_report: z.strictObject({}),
   inspect_unit: z.strictObject({ unitId }),
@@ -26,6 +33,11 @@ export const SCHEMAS = {
   }),
   run_rtd_pulse: z.strictObject({ unitId: unitId.optional(), tracerAmount: z.number().positive().optional().describe('Quantité de traceur en mol (défaut : 10 ppm du volume)') }),
   compare_scenarios: z.strictObject({ label: z.string().min(1).describe('Nom court de la variante'), patches: z.array(patchSchema).min(1).describe('Modifications appliquées ensemble à une copie du procédé') }),
+  find_value_for_target: z.strictObject({
+    unitId, paramKey: patch.paramKey, output, outputUnitId: unitId.optional().describe('Équipement dont on vise le résultat, s\'il est différent ou ambigu'),
+    target: z.number().describe('Valeur visée, exprimée dans `unit`'), unit: z.string().optional().describe('Unité de `target`'), ...range,
+  }),
+  sweep_unit_param: z.strictObject({ unitId, paramKey: patch.paramKey, outputs: z.array(output).optional().describe('Résultats suivis, quatre au plus ; absent : ceux de l\'équipement'), ...range, showCurve: z.boolean().optional().describe('true : ouvre la fenêtre des courbes, si l\'utilisateur veut les voir') }),
   focus_camera_on_unit: z.strictObject({ unitId: z.string().nullable().describe("Équipement à cadrer ; null pour la vue d'ensemble") }),
   set_view_mode: z.strictObject({ mode: z.enum(['split', 'pfd', '3d']) }),
   toggle_hologram_mode: z.strictObject({ enabled: z.boolean().optional().describe('Absent : bascule') }),
@@ -46,6 +58,8 @@ export const TOOL_INFO: Record<ToolName, { label: string; description: string }>
   set_simulation_mode: { label: 'Mode de simulation', description: 'Régime permanent ou dynamique, lecture, pause, retour à t = 0, vitesse.' },
   run_rtd_pulse: { label: 'Injection de traceur', description: 'Injecte un traceur dans la simulation dynamique, ouvre la distribution des temps de séjour et renvoie ses moments.' },
   compare_scenarios: { label: 'Comparaison de scénarios', description: 'Calcule une variante sur une copie du procédé, sans rien modifier à l\'écran, et la compare à l\'état actuel. Un appel par variante.' },
+  find_value_for_target: { label: 'Recherche d\'un objectif', description: 'Cherche la valeur d\'un réglage qui donne un résultat voulu (« quel volume pour 90 % de conversion ? »), en régime permanent, sur une copie. Renvoie toutes les solutions trouvées, ou la meilleure valeur atteinte. Ne modifie rien.' },
+  sweep_unit_param: { label: 'Balayage d\'un réglage', description: 'Calcule l\'effet d\'un réglage sur toute une plage, en régime permanent, sur des copies, et prépare les courbes dans la fenêtre « Étudier ». Ne modifie rien.' },
   focus_camera_on_unit: { label: 'Cadrage 3D', description: 'Sélectionne un équipement et y amène la caméra.' },
   set_view_mode: { label: 'Changement de vue', description: 'split : schéma et 3D ; pfd : schéma ; 3d : usine.' },
   toggle_hologram_mode: { label: 'Mode hologramme', description: 'Active ou quitte le mode hologramme.' },

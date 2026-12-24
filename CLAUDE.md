@@ -24,6 +24,12 @@ Le dépôt héberge aussi deux pages indépendantes, **à ne pas modifier** pour
 - `store/projects.ts` : projets enregistrés à chaque modification dans `localStorage`, et sur le compte Claude quand la page est hébergée sur claude.ai. La version la plus récente gagne ; une suppression laisse une trace pour ne pas revenir d'un autre appareil. `undo` restaure aussi le projet ouvert : ne jamais écrire un procédé dans un autre projet.
 - `store/cloud.ts` : seul accès aux services de claude.ai (`db`, `user`, `downloads`), à déclarer sur la page. Ailleurs ils sont absents et tout reste local. Tout export de fichier passe par `saveFile` : `<a download>` est refusé sur cette page.
 
+## Outils d'étude (bouton « Étudier »)
+- `src/study/` : logique pure. `params.ts` (réglages : lecture, bornes, écriture ; réexporté par `src/jarvis/params.ts`), `outputs.ts` (grandeurs suivies), `sweep.ts` (balayage, recherche d'objectif, zones d'alerte), `compare.ts` (écarts entre deux versions). Chaque point est un calcul complet du moteur sur une copie, en régime permanent.
+- Un calcul non abouti (`usable`) ne donne aucun chiffre : la courbe est coupée. Un saut n'est jamais annoncé comme solution. Un réglage entier (`WHOLE` dans `params.ts`, à compléter pour un nouveau comptage) donne les deux valeurs qui encadrent l'objectif.
+- `store/study.ts` : `signature` détecte ce qui périme une courbe ; `prepare` remplit la fenêtre sans l'ouvrir (utilisé par `src/jarvis/studyTools.ts`). Les versions retenues ne durent que la session et ne se remettent que dans leur procédé d'origine.
+- Une courbe par grandeur, jamais deux axes verticaux.
+
 ## Copilote J.A.R.V.I.S.
 Couche optionnelle au-dessus du store : la supprimer ne doit rien casser. Sans clé, sans micro, sans webcam et hors ligne, le simulateur reste complet.
 - `src/jarvis/tools.ts` : seul point d'action, appelé par le parseur local comme par l'IA. Schémas dans `toolSchemas.ts` (Zod, partagés avec le proxy). Un écart de plus de 50 % à la valeur nominale demande une confirmation.

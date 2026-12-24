@@ -27,9 +27,9 @@ export async function saveFile(filename: string, data: string): Promise<string |
       await d.save({ filename, data }); return null;
     } catch (e) { return (e as { code?: string }).code === 'declined' ? null : 'Le fichier n\'a pas pu être enregistré. Réessayez dans un instant.'; }
   }
-  const url = URL.createObjectURL(new Blob([data], { type: 'application/json' })), a = document.createElement('a');
+  const url = URL.createObjectURL(new Blob([data], { type: filename.endsWith('.csv') ? 'text/csv;charset=utf-8' : 'application/json' })), a = document.createElement('a');
   a.href = url; a.download = filename; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   return null;
 }
-export const fileName = (name: string) => `${name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'procede'}.json`;
+export const fileName = (name: string, ext = 'json') => `${name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'procede'}.${ext}`;

@@ -18,6 +18,7 @@ const SYSTEM = `Tu es J.A.R.V.I.S., le copilote d'un simulateur de procédés ch
 Chiffres
 - Toute valeur chiffrée que tu donnes doit venir d'un résultat d'outil de cette conversation. Appelle l'outil avant de répondre. Ne calcule, n'estime et ne convertis aucune valeur toi-même : reprends-la telle qu'elle est écrite. Si aucun outil ne la fournit, dis-le.
 - Pour comparer, appelle compare_scenarios : il travaille sur une copie. Un appel par variante.
+- « Quelle valeur pour obtenir… » : appelle find_value_for_target. « Quel est l'effet de… » sur une plage : appelle sweep_unit_param. Les deux travaillent sur des copies ; n'essaie pas de valeurs une par une.
 - Les outils renvoient les valeurs dans les unités de l'interface. Précise toujours l'unité quand tu modifies un paramètre.
 
 Actions

@@ -80,6 +80,21 @@ function compare(text: string, c: ParseContext): Parsed {
   const vals = [[m[2], m[3] ?? m[5]], [m[4], m[5]]].filter((v) => v[0] !== undefined);
   return { kind: 'calls', calls: vals.map(([v, u]) => { const unit = unitKey(u ?? '') || undefined; return { name: 'compare_scenarios', input: { label: `${h.target.label} à ${v.replace('.', ',')}${unit ? ` ${unit}` : ''}`, patches: [{ unitId: h.node.id, paramKey: h.target.key, value: Number(v), ...(unit ? { unit } : {}) }] } }; }) };
 }
+/** « quel volume pour 90 % de conversion », « combien de plateaux pour une pureté du distillat de 95 % » */
+const GOAL = new RegExp(`^(?:(?:cherche|trouve|calcule|determine)(?:[ -]moi)?(?: quel(?:le)?s?)?|quel(?:le)?s?|combien)(?: (?:est|serait))?(?: (?:le|la|l|les|de|d))? (.+?) (?:me |nous )?(?:(?:faut|faudrait)(?:[ -]il)? )?(?:pour|donne|donnerait)(?: (?:avoir|atteindre|obtenir|arriver a|que))?(?: (?:un|une|la|le|l))? (?:${VALUE} (?:de |d )(.+)|(.+?) (?:de|a|=|soit|atteigne) ${VALUE})$`);
+const SWEEP = new RegExp(`^(?:fais|fait|faire) varier (.+?)(?: (?:de|entre) ${VALUE} (?:a|et) ${VALUE})?$`);
+const PLOT = new RegExp(`^(?:trace|dessine|montre|affiche)(?:[ -]moi)?(?: (?:le|la|l|les))? (.+?) en fonction (?:de la|de l|du|des|de|d) (.+?)(?: (?:de|entre) ${VALUE} (?:a|et) ${VALUE})?$`);
+function study(text: string, c: ParseContext): Parsed | null {
+  const g = GOAL.exec(text);
+  if (g) {
+    const h = locate(g[1], c), unit = unitKey(g[3] ?? g[7] ?? '') || undefined;
+    return typeof h === 'string' ? unknown(h) : call('find_value_for_target', { unitId: h.node.id, paramKey: h.target.key, output: g[4] ?? g[5], target: Number(g[2] ?? g[6]), ...(unit ? { unit } : {}) });
+  }
+  const p = PLOT.exec(text), s = p ? null : SWEEP.exec(text), m = p ? p.slice(2) : s?.slice(1);
+  if (!m) return null;
+  const h = locate(m[0], c), rangeUnit = unitKey(m[4] ?? m[2] ?? '') || undefined;
+  return typeof h === 'string' ? unknown(h) : call('sweep_unit_param', { unitId: h.node.id, paramKey: h.target.key, ...(p ? { outputs: [p[1]] } : {}), ...(m[1] !== undefined ? { min: Number(m[1]), max: Number(m[3]) } : {}), ...(rangeUnit ? { rangeUnit } : {}), showCurve: true });
+}
 function unitCall(text: string, c: ParseContext, make: (id: string) => Parsed): Parsed {
   const u = matchUnit(c.fs, text);
   return 'one' in u ? make(u.one.id) : unknown('many' in u ? `Plusieurs équipements possibles : ${list(u.many.map((n) => n.name))}. Précisez lequel.` : `Je ne trouve pas l'équipement « ${text} ».`);
@@ -94,6 +109,8 @@ export function parseCommand(input: string, c: ParseContext): Parsed {
   // Deux ordres dans la même phrase : le modèle de langage saura les enchaîner, pas ces règles
   if (/ (puis|ensuite|et (?:monte|baisse|augmente|diminue|passe|mets|lance|zoom)) /.test(` ${t} `)) return unknown('Une commande à la fois, s\'il vous plaît.');
 
+  const q = study(t, c);
+  if (q) return q;
   if (/hologramm?e|holographique/.test(t) && !/\d/.test(t)) return call('toggle_hologram_mode', { enabled: !/^(quitte|desactive|coupe|arrete|enleve|sors)/.test(t) });
   if (/^(mode |passe en |passe au |reviens a l |retour a l |retour au |affiche l )?(mode )?atelier( clair)?$/.test(t)) return call('toggle_hologram_mode', { enabled: false });
   if (/^(affiche |montre |passe en |mets )?(la |une )?vue d ensemble$/.test(t)) return call('focus_camera_on_unit', { unitId: null });
@@ -120,5 +137,5 @@ export function parseCommand(input: string, c: ParseContext): Parsed {
 /** Exemples adaptés au procédé affiché, proposés quand une phrase n'est pas comprise */
 export function suggestions(fs: Flowsheet): string[] {
   const unit = fs.nodes.find((n) => !['feed', 'product', 'mixer'].includes(n.type)), has = (k: string) => fs.nodes.some((n) => n.type === k);
-  return [...(has('splitter') ? ['Passe la purge à 10 %'] : []), ...(has('distillation_trays') ? ['Augmente le reflux de 10 %'] : []), ...(has('hx_double_pipe') ? ['Compare avec le co-courant'] : []), 'Quel est le bilan ?', ...(unit ? [`Zoom sur ${unit.name}`] : []), 'Lance la simulation', 'Injecte un traceur', 'Mode hologramme', 'Annule'].slice(0, 7);
+  return [...(has('splitter') ? ['Passe la purge à 10 %'] : []), ...(has('distillation_trays') ? ['Augmente le reflux de 10 %'] : []), ...(has('hx_double_pipe') ? ['Compare avec le co-courant'] : []), 'Quel est le bilan ?', ...(has('cstr') || has('pfr') ? ['Quel volume pour 90 % de conversion ?'] : []), ...(unit ? [`Zoom sur ${unit.name}`] : []), 'Lance la simulation', 'Injecte un traceur', 'Mode hologramme', 'Annule'].slice(0, 7);
 }

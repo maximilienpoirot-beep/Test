@@ -1,9 +1,10 @@
 import { useRef } from 'react';
-import { Download, FlaskConical, FolderOpen, Hexagon, Undo2, Upload } from 'lucide-react';
+import { ChartSpline, Download, FlaskConical, FolderOpen, Hexagon, Undo2, Upload } from 'lucide-react';
 import { PRESETS } from '../engine/presets';
 import { useApp, type ViewMode } from '../store';
 import { fileName, saveFile } from '../store/cloud';
 import { useProjects } from '../store/projects';
+import { useStudy } from '../store/study';
 import { useScene } from '../store/scene';
 
 const VIEWS: [ViewMode, string][] = [['scinde', 'Scindé'], ['pfd', 'Schéma'], ['usine', 'Usine 3D']];
@@ -23,6 +24,7 @@ export function Header() {
       <button type="button" className="tool" onClick={() => useProjects.getState().setDialog(true)} title="Mes projets"><FolderOpen size={16} /><span>Mes projets</span></button>
       <div className="seg" role="group" aria-label="Affichage">{VIEWS.map(([v, l]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{l}</button>)}</div>
       <button type="button" className="tool" aria-pressed={holo} title={holo ? 'Revenir à l\'atelier clair (H)' : 'Mode hologramme (H)'} onClick={() => useScene.getState().setHolo()}><Hexagon size={16} /><span>{holo ? 'Atelier clair' : 'Hologramme'}</span></button>
+      <button type="button" className="tool" title="Étudier : courbes, objectif, comparaison" onClick={() => void useStudy.getState().show()}><ChartSpline size={16} /><span>Étudier</span></button>
       <span className="grow" />
       <button type="button" className="tool" onClick={() => setEditor(true)}><FlaskConical size={16} /><span>Composés et réactions</span></button>
       <button type="button" className="tool" disabled={!can} onClick={undo} title="Annuler"><Undo2 size={16} /><span>Annuler</span></button>

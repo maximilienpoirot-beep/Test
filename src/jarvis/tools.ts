@@ -15,6 +15,7 @@ import { useScene } from '../store/scene';
 import { fmt, show } from '../ui/units';
 import { applyTo, describeTarget, findNode, outOfNominal, patched, resolve, showValue, targets, ToolError } from './params';
 import { alertDiff, alertText, balance, constrained, diff, nameOf, profileInfo, streamInfo, type Row } from './report';
+import { findValue, sweepParam } from './studyTools';
 import { SCHEMAS, type ToolInput, type ToolName } from './toolSchemas';
 
 export type Outcome =
@@ -124,6 +125,8 @@ const EXEC: { [K in ToolName]: (i: ToolInput<K>, confirmed: boolean) => Promise<
     const [a, b] = await Promise.all([engine.solveScenario(fs), engine.solveScenario(next)]), rows = diff(fs, a, b, patches.map((p) => findNode(fs, p.unitId).id), 10), al = alertDiff(fs, a, b);
     return ok(`Variante « ${label} », calculée sur une copie.${first(rows)}${al.newAlerts[0] ? ` Elle déclenche une alerte : ${al.newAlerts[0].message}` : ''}${caveat(b)}`, { label, modifications: changes, comparaison: rows, bilanVariante: balance(b), ...al, ...unconverged(b) }, [...changes, ...rows, ...al.newAlerts.map((x) => ({ label: `Alerte de la variante · ${x.niveau}`, value: x.message }))]);
   },
+  find_value_for_target: findValue,
+  sweep_unit_param: sweepParam,
   async focus_camera_on_unit({ unitId }) {
     const node = unitId === null ? null : findNode(app().fs, unitId);
     useScene.getState().focusOn(node?.id ?? null);
