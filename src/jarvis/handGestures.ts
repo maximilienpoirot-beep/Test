@@ -30,9 +30,12 @@ async function openCache(): Promise<Cache | undefined> { try { return await glob
 async function loadModel(): Promise<Uint8Array> {
   const cache = await openCache(), kept = await cache?.match(MODEL);
   if (kept) return new Uint8Array(await kept.arrayBuffer());
-  const r = await fetch(MODEL, { credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => null);
-  if (!r?.ok) throw new HandError('Le modèle de détection de main n\'a pas pu être téléchargé : une connexion est nécessaire à la première activation.');
-  await cache?.put(MODEL, r.clone()).catch(() => {});
+  // Servi avec la page, le modèle est soumis au même accès qu'elle : la session doit suivre. Rien n'est transmis à un autre site.
+  const own = new URL(MODEL, document.baseURI).origin === location.origin;
+  const r = await fetch(MODEL, own ? {} : { credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => null);
+  if (!r) throw new HandError('Le modèle de détection de main n\'a pas pu être téléchargé : une connexion est nécessaire à la première activation.');
+  if (!r.ok) throw new HandError(`Le modèle de détection de main a été refusé par le serveur (code ${r.status}). Rechargez la page, puis réessayez.`);
+  await cache?.put(MODEL, r.clone()).catch(() => { /* cache plein ou interdit : le modèle sera téléchargé à nouveau */ });
   return new Uint8Array(await r.arrayBuffer());
 }
 async function createDetector(): Promise<HandLandmarker> {
