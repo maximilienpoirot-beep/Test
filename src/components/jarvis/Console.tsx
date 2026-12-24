@@ -1,6 +1,6 @@
 /** Console du copilote : bouton-orbe, conversation, saisie. */
 import { useEffect, useRef, useState } from 'react';
-import { Mic, SendHorizontal, Settings2, Volume2, VolumeX, X } from 'lucide-react';
+import { Hand, Mic, SendHorizontal, Settings2, Volume2, VolumeX, X } from 'lucide-react';
 import { checkOnline, submit } from '../../jarvis/session';
 import { suggestions } from '../../jarvis/localParser';
 import { useJarvis } from '../../jarvis/store';
@@ -9,6 +9,7 @@ import { startWatch } from '../../jarvis/watch';
 import { useApp } from '../../store';
 import { useScene } from '../../store/scene';
 import { AlertToast } from './AlertToast';
+import { HandPanel } from './HandPanel';
 import { Orb } from './Orb';
 import { ToolCard } from './ToolCard';
 
@@ -25,7 +26,7 @@ function Thread() {
     </div>
   );
 }
-function Settings() {
+function Settings({ hands, setHands }: { hands: boolean; setHands: (on: boolean) => void }) {
   const alertsOn = useJarvis((s) => s.alertsOn), voiceAlerts = useJarvis((s) => s.voiceAlerts), hud = useScene((s) => s.hud), { setPrefs } = useJarvis.getState();
   const row = (label: string, on: boolean, set: (v: boolean) => void, disabled = false) => <label><input type="checkbox" checked={on} disabled={disabled} onChange={(e) => set(e.target.checked)} />{label}</label>;
   return (
@@ -34,16 +35,19 @@ function Settings() {
       {row('Voix proactive (lire les alertes)', voiceAlerts, (v) => setPrefs({ voiceAlerts: v }), !alertsOn)}
       {row('HUD en mode hologramme', hud, (v) => useScene.getState().setHud(v))}
       <p>Le micro n'est actif que pendant l'appui. Selon le navigateur, la reconnaissance vocale peut envoyer le son à son éditeur.</p>
+      <button type="button" className="jhand" aria-pressed={hands} onClick={() => setHands(!hands)}><Hand size={15} />{hands ? 'Désactiver gestes' : 'Activer gestes'}</button>
+      <p>Les gestes utilisent la webcam. L'image est analysée dans le navigateur et n'en sort pas ; la première activation télécharge le modèle de détection.</p>
     </div>
   );
 }
 export function JarvisConsole() {
-  const open = useJarvis((s) => s.open), setOpen = useJarvis((s) => s.setOpen), online = useJarvis((s) => s.online), holo = useScene((s) => s.holo), listening = useJarvis((s) => s.listening), heard = useJarvis((s) => s.heard), muted = useJarvis((s) => s.muted), voiceError = useJarvis((s) => s.voiceError), [text, setText] = useState(''), [set, setSet] = useState(false), field = useRef<HTMLInputElement>(null);
+  const open = useJarvis((s) => s.open), setOpen = useJarvis((s) => s.setOpen), online = useJarvis((s) => s.online), holo = useScene((s) => s.holo), listening = useJarvis((s) => s.listening), heard = useJarvis((s) => s.heard), muted = useJarvis((s) => s.muted), voiceError = useJarvis((s) => s.voiceError), [text, setText] = useState(''), [set, setSet] = useState(false), [hands, setHands] = useState(false), field = useRef<HTMLInputElement>(null);
   useEffect(() => { const a = startWatch(), b = startVoice(); return () => { a(); b(); }; }, []);
   useEffect(() => { if (open) { field.current?.focus(); void checkOnline(); } }, [open]);
   const send = () => { if (listening) return; const t = text; setText(''); void submit(t); };
   return (
     <div className={`copilot ${holo ? 'dark' : ''}`}>
+      {hands && <HandPanel onClose={() => setHands(false)} />}
       <AlertToast />
       {open && (
         <section className="jpanel" aria-label="Copilote J.A.R.V.I.S.">
@@ -51,7 +55,7 @@ export function JarvisConsole() {
             <button type="button" className="icon" aria-pressed={muted} aria-label={muted ? 'Activer la voix' : 'Couper la voix'} title={muted ? 'Activer la voix' : 'Couper la voix'} onClick={() => useJarvis.getState().setPrefs({ muted: !muted })}>{muted ? <VolumeX size={16} /> : <Volume2 size={16} />}</button>
             <button type="button" className="icon" aria-expanded={set} aria-label="Réglages du copilote" title="Réglages" onClick={() => setSet(!set)}><Settings2 size={16} /></button>
             <button type="button" className="icon" aria-label="Fermer le copilote" onClick={() => setOpen(false)}><X size={16} /></button></header>
-          {set && <Settings />}
+          {set && <Settings hands={hands} setHands={setHands} />}
           <Thread />
           {voiceError && <p className="jwarn jpad">{voiceError}</p>}
           <form onSubmit={(e) => { e.preventDefault(); send(); }}>

@@ -7,17 +7,34 @@ Le dépôt héberge aussi deux pages indépendantes, **à ne pas modifier** pour
 - `npm run dev` : serveur de développement, page `/simulateur/`
 - `npm test` : tests Vitest du moteur
 - `npm run build` : `tsc --noEmit` puis build dans `dist/`
+- `npm run preview` : sert `dist/` avec le proxy du copilote ; `npm start` : même chose sans Vite (`node server/jarvisProxy.ts`, port 4180)
 
 ## Architecture : trois couches découplées
 1. `src/engine/` : calcul pur TypeScript. **Aucun import React, Three ou store.** Exécuté dans un Web Worker (`worker.ts`).
-2. `src/store/`, `src/components/`, `src/ui/` : état Zustand, PFD, inspecteur, courbes. Seule couche qui convertit les unités (`src/ui/units.ts`).
+2. `src/store/`, `src/components/`, `src/ui/` : état Zustand, PFD, inspecteur, courbes. Conversion des unités dans `src/ui/units.ts` uniquement (aussi utilisé par `src/jarvis/`).
 3. `src/scene3d/` : scène React Three Fiber. Lit `SimulationResult`, ne calcule aucune physique.
 
 - `solverSteady.ts` : séquentiel-modulaire avec déchirure (Wegstein). `solverDynamic.ts` : mêmes unités, celles qui ont un `dynamic` sont intégrées, les autres quasi stationnaires. `rtd.ts` : DTS à partir des réseaux `UnitModel.rtd`.
 - Ajouter un équipement : type dans `schema.ts`, modèle dans `units/` et `units/index.ts`, ancrages dans `scene3d/geometry.ts`, rendu dans `scene3d/units/`. `layout.test.ts` vérifie la cohérence des ports.
 - Scénarios dans `presets/index.ts` : chaque piste « à essayer » doit être vérifiée dans `suggestions.test.ts`.
 
+## Copilote J.A.R.V.I.S.
+Couche optionnelle au-dessus du store : la supprimer ne doit rien casser. Sans clé, sans micro, sans webcam et hors ligne, le simulateur reste complet.
+- `src/jarvis/tools.ts` : seul point d'action, appelé par le parseur local comme par l'IA. Schémas dans `toolSchemas.ts` (Zod, partagés avec le proxy). Un écart de plus de 50 % à la valeur nominale demande une confirmation.
+- `localParser.ts` d'abord, `llmClient.ts` ensuite si le proxy a une clé (5 tours au plus). `numbers.ts` signale tout chiffre absent des résultats d'outils ; il n'est jamais lu à voix haute.
+- `proactiveMonitor.ts` : signaux, hystérésis, délai de 25 s, une alerte à la fois. `corrections.ts` essaie chaque correction dans le moteur sur une copie et ne propose que celle qui lève l'alerte. Rien n'est appliqué sans clic.
+- `voiceIO.ts` : interfaces `SpeechInput` et `TtsProvider`, à implémenter pour un autre moteur vocal.
+- `gestures.ts` (logique pure, testée), `handGestures.ts` (caméra, chargé au clic). Aucune image ne quitte le navigateur.
+- `src/scene3d/hologram/` : mode hologramme. Halos natifs : `postprocessing` n'accepte pas la version de three installée.
+- `@mediapipe/tasks-vision` est figé en 0.10.35 : les versions 1.x contrôlées envoient des statistiques d'usage à Google. Ne pas mettre à jour sans vérifier ce point.
+- Raccourcis : `H` hologramme, `V` maintenu pour parler, `Échap` arrête voix et caméra.
+
+Variables de `.env` (voir `.env.example`), lues par `server/jarvisProxy.ts` uniquement. Jamais de préfixe `VITE_` : il les mettrait dans le bundle.
+- `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` : nécessaires toutes les deux pour l'IA ; `ANTHROPIC_EFFORT` : optionnel
+- `JARVIS_FALLBACKS=off`, `JARVIS_RATE_PER_MIN`, `JARVIS_HOSTS`, `PORT`, `HOST` : optionnels
+
 ## Règles
+- Tout chiffre annoncé par le copilote vient d'un appel d'outil exécuté sur le moteur.
 - SI pur dans le moteur : K, Pa, mol/s, J, m³, kg, s. °C, bar, kmol/h… uniquement dans l'UI.
 - Aucune valeur visuelle inventée : couleur, niveau, bulles, vitesse et halo viennent de `UnitVisual` ou des courants.
 - Zéro `any`. Import JSON validé par `FlowsheetSchema` (Zod).

@@ -7,6 +7,7 @@ import { useApp } from '../store';
 import { useScene } from '../store/scene';
 import { show } from '../ui/units';
 import { CameraRig } from './hologram/CameraRig';
+import { HandCursor } from './hologram/HandCursor';
 import { Hud } from './hologram/Hud';
 import { PolarGrid } from './hologram/PolarGrid';
 import { HOLO } from './hologram/theme';
@@ -62,7 +63,7 @@ export default function Plant() {
       </Canvas>
       {!fs.nodes.length && <p className="empty">Ajoutez des équipements dans le schéma : l'usine se construit ici.</p>}
       <Labels units={plant.units} host={host} />
-      <FocusPanel />
+      <FocusPanel /><HandCursor />
     </>
   );
 }
