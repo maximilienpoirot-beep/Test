@@ -18,6 +18,12 @@ Le dépôt héberge aussi deux pages indépendantes, **à ne pas modifier** pour
 - Ajouter un équipement : type dans `schema.ts`, modèle dans `units/` et `units/index.ts`, ancrages dans `scene3d/geometry.ts`, rendu dans `scene3d/units/`. `layout.test.ts` vérifie la cohérence des ports.
 - Scénarios dans `presets/index.ts` : chaque piste « à essayer » doit être vérifiée dans `suggestions.test.ts`.
 
+## Atelier de création
+- `src/atelier/` : logique pure, sans React ni store. `build.ts` (ajouter, insérer, relier, ranger), `templates.ts` (modèles de départ), `advice.ts` (conseils et état des 4 étapes). `templates.test.ts` : tout modèle proposé converge avec chaque réaction de la bibliothèque. Un modèle qui ne convient pas est refusé avec sa raison (`blocked`).
+- `components/atelier/` : `Guide` (à la place de l'inspecteur si rien n'est sélectionné sur un procédé personnel), `ActionBar` (actions au doigt), `ProjectsDialog`. État dans `store/atelier.ts`.
+- `store/projects.ts` : projets enregistrés à chaque modification dans `localStorage`, et sur le compte Claude quand la page est hébergée sur claude.ai. La version la plus récente gagne ; une suppression laisse une trace pour ne pas revenir d'un autre appareil. `undo` restaure aussi le projet ouvert : ne jamais écrire un procédé dans un autre projet.
+- `store/cloud.ts` : seul accès aux services de claude.ai (`db`, `user`, `downloads`), à déclarer sur la page. Ailleurs ils sont absents et tout reste local. Tout export de fichier passe par `saveFile` : `<a download>` est refusé sur cette page.
+
 ## Copilote J.A.R.V.I.S.
 Couche optionnelle au-dessus du store : la supprimer ne doit rien casser. Sans clé, sans micro, sans webcam et hors ligne, le simulateur reste complet.
 - `src/jarvis/tools.ts` : seul point d'action, appelé par le parseur local comme par l'IA. Schémas dans `toolSchemas.ts` (Zod, partagés avec le proxy). Un écart de plus de 50 % à la valeur nominale demande une confirmation.

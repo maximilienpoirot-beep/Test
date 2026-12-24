@@ -53,7 +53,7 @@
 .insp-head { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px 8px; } .insp-head p { font-size: 13px; line-height: 1.35; }
 .title { font-size: 17px; font-weight: 600; width: 100%; border-radius: 4px; } input.title:hover { background: var(--sheet); }
 .icon { padding: 6px; border-radius: 5px; color: var(--ink2); }
-.tabs { display: flex; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--line); } .tabs button { padding: 6px 8px; color: var(--ink2); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0 2px; padding: 0 10px; border-bottom: 1px solid var(--line); } .tabs button { padding: 6px 8px; color: var(--ink2); border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .tabs [aria-selected=true] { color: var(--ink); font-weight: 500; border-color: var(--cold); }
 .insp-body { overflow-y: auto; padding: 12px 14px 28px; flex: 1; min-height: 0; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; } .row > label { flex: 1; line-height: 1.25; } .row small { color: var(--ink2); }

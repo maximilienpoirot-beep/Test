@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ReactionSpec } from '../../engine/schema';
 import { checkStoichiometry } from '../../engine/formula';
 import { RX_LIB } from '../../engine/reactions';
-import { compound } from '../../engine/compounds';
+import { addReaction } from '../../atelier/build';
 import { compName, useApp } from '../../store';
 import { fmt } from '../../ui/units';
 import { NumField, TextField } from '../Fields';
@@ -24,11 +24,8 @@ export function ReactionEditor() {
     set(fs.compounds, [...fs.reactions, n]); setSel(n.id);
   };
   const fromLib = (id: string) => {
-    const l = RX_LIB[id];
-    if (!l) return;
-    // Les composés manquants sont ajoutés avec la réaction
-    const need = Object.keys(l.stoich).concat(l.kinetics.type === 'polymerisation' ? [l.kinetics.initiator] : []).filter((c) => !fs.compounds.some((x) => x.id === c));
-    set([...fs.compounds, ...need.map(compound)], [...fs.reactions, structuredClone(l)]); setSel(l.id);
+    const d = { compounds: [...fs.compounds], reactions: [...fs.reactions] };
+    addReaction(d, id); set(d.compounds, d.reactions); setSel(id);
   };
   const chk = r && checkStoichiometry(r.stoich, fs.compounds), hasBoth = r && Object.values(r.stoich).some((v) => v < 0) && Object.values(r.stoich).some((v) => v > 0);
   const off = chk?.elements ? Object.entries(chk.elements) : [];

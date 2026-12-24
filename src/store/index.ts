@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { StartMode } from '../engine/solverDynamic';
 import { FlowsheetSchema, type ComponentSpec, type Flowsheet, type ParamValue, type ProcessEdge, type ReactionSpec, type RtdResult, type SimulationResult, type UnitType } from '../engine/schema';
 import { PRESETS } from '../engine/presets';
-import { unitModel } from '../engine/units';
+import { link, newNode } from '../atelier/build';
 import { rangeOf, type ThermalRange } from '../ui/thermal';
 import { engine } from './engine';
 
@@ -11,13 +11,17 @@ import { record, SPEEDS, type History } from './history';
 
 export interface DynState { playing: boolean; speed: number; mode: StartMode; horizon: number; units: string[]; /** Instant de la dernière injection de traceur */ tInj: number | null; hist: History }
 export type Selection = { kind: 'node' | 'edge'; id: string } | null;
-const KEY = 'simulateur-procedes:v1';
+const KEY = 'simulateur-procedes:v1', KEY_PROJECT = 'simulateur-procedes:projet-ouvert';
+/** État à retrouver avec « Annuler », y compris le projet auquel il appartient */
+export interface Past { fs: Flowsheet; presetId: string | null; projectId: string | null }
 
 export interface AppState {
   fs: Flowsheet;
   /** Change à chaque chargement complet : force le recadrage des vues */
   loadId: number;
   presetId: string | null;
+  /** Projet enregistré auquel appartient le procédé affiché (voir projects.ts) */
+  projectId: string | null;
   result: SimulationResult | null;
   range: ThermalRange;
   busy: boolean;
@@ -25,20 +29,25 @@ export interface AppState {
   selected: Selection;
   view: ViewMode;
   editor: boolean;
-  past: Flowsheet[];
+  editorTab: 'r' | 'c';
+  past: Past[];
   dyn: DynState | null;
   rtd: RtdResult[] | null;
   /** Équipement dont la DTS vient d'être demandée : l'inspecteur ouvre l'onglet */
   rtdShow: string | null;
   notice: { text: string; error?: boolean } | null;
 
-  load: (fs: Flowsheet, presetId?: string | null) => void;
+  load: (fs: Flowsheet, presetId?: string | null, projectId?: string | null) => void;
+  /** Rattache le procédé affiché à un projet, sans le recharger */
+  adopt: (fs: Flowsheet, projectId: string) => void;
+  /** Détache un projet supprimé */
+  forget: (projectId: string) => void;
   importJson: (text: string) => void;
   edit: (f: (d: Flowsheet) => void) => void;
   undo: () => void;
   select: (s: Selection) => void;
   setView: (v: ViewMode) => void;
-  setEditor: (o: boolean) => void;
+  setEditor: (o: boolean, tab?: 'r' | 'c') => void;
   setNotice: (n: AppState['notice']) => void;
   setParam: (id: string, key: string, v: ParamValue) => void;
   addNode: (t: UnitType, x: number, y: number) => void;
@@ -58,15 +67,14 @@ export interface AppState {
   setChemistry: (c: ComponentSpec[], r: ReactionSpec[]) => void;
 }
 
-function initial(): { fs: Flowsheet; presetId: string | null } {
+function initial(): Past {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) { const p = FlowsheetSchema.safeParse(JSON.parse(raw)); if (p.success) return { fs: p.data, presetId: PRESETS.find((q) => q.title === p.data.name)?.id ?? null }; }
+    if (raw) { const p = FlowsheetSchema.safeParse(JSON.parse(raw)); const projectId = localStorage.getItem(KEY_PROJECT); if (p.success) return { fs: p.data, projectId, presetId: projectId ? null : (PRESETS.find((q) => q.title === p.data.name)?.id ?? null) }; }
   } catch { /* stockage indisponible ou contenu illisible : on repart du premier scénario */ }
-  return { fs: structuredClone(PRESETS[0].flowsheet), presetId: PRESETS[0].id };
+  return { fs: structuredClone(PRESETS[0].flowsheet), presetId: PRESETS[0].id, projectId: null };
 }
-function persist(fs: Flowsheet) { try { localStorage.setItem(KEY, JSON.stringify(fs)); } catch { /* quota ou navigation privée */ } }
-const freshId = (used: string[], prefix: string) => { let i = 1; while (used.includes(`${prefix}${i}`)) i++; return `${prefix}${i}`; };
+function persist(fs: Flowsheet, projectId: string | null) { try { localStorage.setItem(KEY, JSON.stringify(fs)); if (projectId) localStorage.setItem(KEY_PROJECT, projectId); else localStorage.removeItem(KEY_PROJECT); } catch { /* quota ou navigation privée */ } }
 
 const widen = (a: ThermalRange, b: ThermalRange): ThermalRange => ({ min: Math.min(a.min, b.min), max: Math.max(a.max, b.max) });
 
@@ -118,19 +126,28 @@ export const useApp = create<AppState>()((set, get) => {
   };
   const halt = () => { token++; if (get().dyn) { set({ dyn: null }); void engine.dynStop(); } };
   const schedule = (ms = 120) => { clearTimeout(timer); timer = setTimeout(() => void run(), ms); };
-  const commit = (fs: Flowsheet, solve = true) => { persist(fs); if (solve) schedule(); };
+  const commit = (fs: Flowsheet, solve = true) => { persist(fs, get().projectId); if (solve) schedule(); };
+  const now = (): Past => { const { fs, presetId, projectId } = get(); return { fs, presetId, projectId }; };
   const first = initial();
   schedule(0);
 
   return {
-    fs: first.fs, presetId: first.presetId, loadId: 0, result: null, range: rangeOf(null), busy: true, engineError: null,
-    selected: null, view: 'scinde', editor: false, past: [], notice: null, dyn: null, rtd: null, rtdShow: null,
+    ...first, loadId: 0, result: null, range: rangeOf(null), busy: true, engineError: null,
+    selected: null, view: 'scinde', editor: false, editorTab: 'r', past: [], notice: null, dyn: null, rtd: null, rtdShow: null,
 
-    load: (fs, presetId = null) => {
+    load: (fs, presetId = null, projectId = null) => {
       halt();
-      set((s) => ({ fs: structuredClone(fs), presetId, loadId: s.loadId + 1, selected: null, past: [...s.past.slice(-30), s.fs], result: null, rtd: null, rtdShow: null }));
+      const old = now();
+      set((s) => ({ fs: structuredClone(fs), presetId, projectId, loadId: s.loadId + 1, selected: null, past: [...s.past.slice(-30), old], result: null, rtd: null, rtdShow: null }));
       commit(get().fs);
     },
+    adopt: (fs, projectId) => {
+      const { presetId, projectId: from, past } = get();
+      // Les étapes précédentes du même procédé suivent le projet : « Annuler » ne le détache pas
+      let k = past.length; while (k && past[k - 1].presetId === presetId && past[k - 1].projectId === from) k--;
+      set({ fs, projectId, presetId: null, past: past.map((p, i) => (i < k ? p : { fs: { ...p.fs, name: fs.name }, presetId: null, projectId })) }); persist(fs, projectId);
+    },
+    forget: (id) => { set((s) => ({ projectId: s.projectId === id ? null : s.projectId, past: s.past.map((p) => (p.projectId === id ? { ...p, projectId: null } : p)) })); persist(get().fs, get().projectId); },
     importJson: (text) => {
       try {
         const p = FlowsheetSchema.safeParse(JSON.parse(text));
@@ -140,7 +157,7 @@ export const useApp = create<AppState>()((set, get) => {
       } catch { set({ notice: { text: 'Fichier refusé : ce n\'est pas du JSON valide.', error: true } }); }
     },
     edit: (f) => {
-      const old = get().fs, next = structuredClone(old);
+      const old = now(), next = structuredClone(old.fs);
       f(next);
       set((s) => ({ fs: next, past: [...s.past.slice(-30), old] }));
       commit(next);
@@ -148,24 +165,18 @@ export const useApp = create<AppState>()((set, get) => {
     undo: () => {
       const past = get().past, prev = past[past.length - 1];
       if (!prev) return;
-      set((s) => ({ fs: prev, past: past.slice(0, -1), selected: s.selected && [...prev.nodes, ...prev.edges].some((n) => n.id === s.selected?.id) ? s.selected : null }));
-      commit(prev);
+      // Revenir à un autre procédé recadre les vues, comme un chargement
+      const other = prev.projectId !== get().projectId || prev.presetId !== get().presetId;
+      if (other) halt();
+      set((s) => ({ ...prev, past: past.slice(0, -1), loadId: s.loadId + Number(other), selected: s.selected && [...prev.fs.nodes, ...prev.fs.edges].some((n) => n.id === s.selected?.id) ? s.selected : null }));
+      commit(prev.fs);
     },
     select: (selected) => { const c = get().selected; if (c?.id !== selected?.id || c?.kind !== selected?.kind) set({ selected }); },
     setView: (view) => set({ view }),
-    setEditor: (editor) => set({ editor }),
+    setEditor: (editor, tab) => set((s) => ({ editor, editorTab: tab ?? s.editorTab })),
     setNotice: (notice) => set({ notice }),
     setParam: (id, key, v) => get().edit((d) => { const n = d.nodes.find((x) => x.id === id); if (n) n.params[key] = v; }),
-    addNode: (t, x, y) => {
-      const fs = get().fs, m = unitModel(t), id = freshId(fs.nodes.map((n) => n.id), t.slice(0, 2));
-      get().edit((d) => {
-        const params: Record<string, ParamValue> = {};
-        // Une nouvelle alimentation utilise un composé déjà présent dans le procédé
-        if (t === 'feed') params.flows = { [d.compounds[0]?.id ?? 'eau']: 10 };
-        d.nodes.push({ id, type: t, name: `${m.label} ${fs.nodes.filter((n) => n.type === t).length + 1}`, position: { x, y }, params });
-      });
-      set({ selected: { kind: 'node', id } });
-    },
+    addNode: (t, x, y) => { let id = ''; get().edit((d) => { id = newNode(d, t, x, y).id; }); set({ selected: { kind: 'node', id } }); },
     removeNodes: (ids) => { if (!ids.length) return; get().edit((d) => { d.nodes = d.nodes.filter((n) => !ids.includes(n.id)); d.edges = d.edges.filter((e) => !ids.includes(e.source) && !ids.includes(e.target)); }); set({ selected: null }); },
     removeEdges: (ids) => { if (!ids.some((i) => get().fs.edges.some((e) => e.id === i))) return; get().edit((d) => { d.edges = d.edges.filter((e) => !ids.includes(e.id)); }); set({ selected: null }); },
     moveNodes: (moves) => {
@@ -173,11 +184,7 @@ export const useApp = create<AppState>()((set, get) => {
       for (const m of moves) { const n = next.nodes.find((x) => x.id === m.id); if (n) n.position = { x: m.x, y: m.y }; }
       set({ fs: next }); commit(next, false);
     },
-    connect: (e) => get().edit((d) => {
-      // Un port n'accepte qu'une liaison : la nouvelle remplace l'ancienne
-      d.edges = d.edges.filter((x) => !(x.target === e.target && x.targetPort === e.targetPort) && !(x.source === e.source && x.sourcePort === e.sourcePort));
-      d.edges.push({ ...e, id: freshId(d.edges.map((x) => x.id), 'c') });
-    }),
+    connect: (e) => get().edit((d) => link(d, e)),
     play: async () => {
       const d = get().dyn;
       if (!d) { await start('permanent', true); if (get().dyn && !get().dyn!.units.length) set({ notice: { text: 'Aucun équipement de ce procédé n\'a de modèle dynamique : il reste en régime permanent.' } }); return; }

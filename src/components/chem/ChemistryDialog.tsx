@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { useApp } from '../../store';
 import { CompoundEditor } from './CompoundEditor';
 import { ReactionEditor } from './ReactionEditor';
 
 export function ChemistryDialog() {
-  const open = useApp((s) => s.editor), setOpen = useApp((s) => s.setEditor), ref = useRef<HTMLDialogElement>(null), [tab, setTab] = useState<'r' | 'c'>('r');
+  const open = useApp((s) => s.editor), setOpen = useApp((s) => s.setEditor), ref = useRef<HTMLDialogElement>(null), tab = useApp((s) => s.editorTab), setTab = (t: 'r' | 'c') => setOpen(true, t);
   useEffect(() => { const d = ref.current; if (open && !d?.open) d?.showModal(); if (!open && d?.open) d.close(); }, [open]);
   return (
     <dialog ref={ref} className="chem" onClose={() => setOpen(false)} aria-label="Composés et réactions">

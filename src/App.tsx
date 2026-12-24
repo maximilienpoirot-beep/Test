@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { ChemistryDialog } from './components/chem/ChemistryDialog';
+import { ProjectsDialog } from './components/atelier/ProjectsDialog';
+import { useProjects } from './store/projects';
 import { Header } from './components/Header';
 import { Inspector } from './components/Inspector';
 import { Library } from './components/Library';
@@ -22,6 +24,7 @@ function ThermalLegend() {
 export function App() {
   const view = useApp((s) => s.view), notice = useApp((s) => s.notice), setNotice = useApp((s) => s.setNotice), holo = useScene((s) => s.holo);
   useShortcuts();
+  useEffect(() => { void useProjects.getState().sync(); }, []);
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(null), notice.error ? 8000 : 3500); return () => clearTimeout(t); }, [notice, setNotice]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); useApp.getState().undo(); } };
@@ -43,6 +46,7 @@ export function App() {
       </main>
       <StatusBar />
       <ChemistryDialog />
+      <ProjectsDialog />
       {notice && <div className={`toast ${notice.error ? 'error' : ''}`} role="status">{notice.text}</div>}
     </div>
   );

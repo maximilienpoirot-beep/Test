@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { ChevronLeft, Trash2 } from 'lucide-react';
 import type { ProcessNode, StreamState } from '../engine/schema';
 import { unitModel } from '../engine/units';
 import { compName, useApp } from '../store';
@@ -11,6 +11,9 @@ import { historyProfiles } from '../store/history';
 import { Glyph } from './Glyph';
 import { ParamForm } from './ParamForm';
 import { TextField } from './Fields';
+import { StreamList } from './StreamList';
+import { Guide } from './atelier/Guide';
+import { useProjects } from '../store/projects';
 
 const phase = (s: StreamState) => (s.beta <= 0 ? 'Liquide' : s.beta >= 1 ? 'Gaz' : `Diphasique, ${fmt(100 * s.beta)} % vapeur`);
 
@@ -74,9 +77,7 @@ function NodePanel({ node }: { node: ProcessNode }) {
 }
 
 function Overview() {
-  const fs = useApp((s) => s.fs), result = useApp((s) => s.result), pid = useApp((s) => s.presetId), select = useApp((s) => s.select), edit = useApp((s) => s.edit);
-  const p = PRESETS.find((x) => x.id === pid);
-  const name = (id: string) => fs.nodes.find((n) => n.id === id)?.name ?? id;
+  const fs = useApp((s) => s.fs), pid = useApp((s) => s.presetId), edit = useApp((s) => s.edit), p = PRESETS.find((x) => x.id === pid);
   return (
     <>
       <div className="insp-head"><div className="grow"><TextField className="title" label="Nom du procédé" value={fs.name} onChange={(v) => edit((d) => { d.name = v; })} /><p className="muted">{fs.description || 'Procédé personnalisé'}</p></div></div>
@@ -84,11 +85,8 @@ function Overview() {
         {p && <><h3>À essayer</h3><ul className="assume">{p.tryThis.map((t) => <li key={t}>{t}</li>)}</ul></>}
         <RtdCompare />
         <h3>Courants</h3>
-        {result && fs.edges.length ? (
-          <table className="streams list"><thead><tr><th>De, vers</th><th>T</th><th>P</th><th>Débit</th></tr></thead><tbody>
-            {fs.edges.map((e) => { const s = result.streams[e.id]; return s && <tr key={e.id}><th><button type="button" className="link" onClick={() => select({ kind: 'edge', id: e.id })}>{name(e.source)} → {name(e.target)}</button></th><td>{show(s.T, 'temperature')}</td><td>{show(s.P, 'pression')}</td><td>{show(s.m, 'debitMasse')}</td></tr>; })}
-          </tbody></table>
-        ) : <p className="muted">Glissez des équipements depuis la bibliothèque, puis reliez leurs ports.</p>}
+        <StreamList />
+        <button type="button" className="btn mine" onClick={() => useProjects.getState().keepCurrent()}>En faire mon projet</button>
       </div>
     </>
   );
@@ -108,5 +106,6 @@ function EdgePanel({ id }: { id: string }) {
 
 export function Inspector() {
   const sel = useApp((s) => s.selected), node = useApp((s) => (sel?.kind === 'node' ? s.fs.nodes.find((n) => n.id === sel.id) : undefined));
-  return <aside className="inspector" aria-label="Inspecteur">{node ? <NodePanel key={node.id} node={node} /> : sel?.kind === 'edge' ? <EdgePanel id={sel.id} /> : <Overview />}</aside>;
+  const own = useApp((s) => !s.presetId);
+  return <aside className="inspector" aria-label="Inspecteur">{own && sel && <button type="button" className="back" onClick={() => useApp.getState().select(null)}><ChevronLeft size={16} />Retour au guide</button>}{node ? <NodePanel key={node.id} node={node} /> : sel?.kind === 'edge' ? <EdgePanel id={sel.id} /> : own ? <Guide /> : <Overview />}</aside>;
 }

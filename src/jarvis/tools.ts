@@ -144,9 +144,9 @@ const EXEC: { [K in ToolName]: (i: ToolInput<K>, confirmed: boolean) => Promise<
     const p = PRESETS.find((x) => x.id === presetId);
     if (!p) throw new ToolError(`Scénario inconnu : « ${presetId} ». Disponibles : ${PRESETS.map((x) => `${x.id} (${x.title})`).join(', ')}.`);
     if (!confirmed) return ask(`Charger le scénario « ${p.title} » ?`, 'Le procédé affiché sera remplacé, avec ses modifications.');
-    const old: { fs: Flowsheet; id: string | null } = { fs: app().fs, id: app().presetId };
+    const old: { fs: Flowsheet; id: string | null; project: string | null } = { fs: app().fs, id: app().presetId, project: app().projectId };
     app().load(p.flowsheet, p.id);
-    push(`procédé « ${old.fs.name} »`, () => app().load(old.fs, old.id));
+    push(`procédé « ${old.fs.name} »`, () => app().load(old.fs, old.id, old.project));
     const r = await current();
     return ok(`Scénario « ${p.title} » chargé.`, { presetId, titre: p.title, bilan: balance(r), alertes: r.alerts.map((a) => alertText(p.flowsheet, a)) }, undefined, true);
   },
