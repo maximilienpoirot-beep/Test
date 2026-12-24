@@ -82,7 +82,8 @@ export function activeReactions(p: Params, ctx: UnitContext): CompiledReaction[]
 }
 
 export const M = (key: string, label: string, value: number, dim: Dim): Metric => ({ key, label, value, dim });
-export const alert = (level: DiagnosticAlert['level'], code: string, message: string): DiagnosticAlert => ({ level, code, message });
+/** Les nombres des messages sont écrits à la française */
+export const alert = (level: DiagnosticAlert['level'], code: string, message: string): DiagnosticAlert => ({ level, code, message: message.replace(/(\d)\.(\d)/g, '$1,$2') });
 export const profile = (key: string, title: string, x: [string, Dim, number[]], y: [string, Dim], series: Profile['series']): Profile =>
   ({ key, title, xLabel: x[0], xDim: x[1], x: x[2], yLabel: y[0], yDim: y[1], series });
 

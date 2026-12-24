@@ -13,6 +13,7 @@ type Listener = (text: string) => void;
 const listeners = new Set<Listener>();
 export const onReply = (f: Listener) => { listeners.add(f); return () => { listeners.delete(f); }; };
 const speak = (text: string) => listeners.forEach((f) => f(text));
+export const say = speak;
 
 /** Exécute un outil en montrant l'appel dans la conversation */
 export async function callTool(entry: number, name: string, input: unknown, confirmed = false, id = nextId()): Promise<Outcome> {
@@ -23,6 +24,7 @@ export async function callTool(entry: number, name: string, input: unknown, conf
   return outcome;
 }
 const llm = new LlmSession();
+export const llmNote = (t: string) => llm.note(t);
 let stop: AbortController | null = null;
 /** Interrompt la réponse du modèle en cours ; un calcul déjà lancé se termine */
 export const interrupt = () => stop?.abort();

@@ -6,6 +6,7 @@ import { fullParams } from '../engine/flowsheet';
 import type { UnitType } from '../engine/schema';
 import { useApp } from '../store';
 import { useScene } from '../store/scene';
+import { useJarvis } from '../jarvis/store';
 import { Skin } from './hologram/skin';
 import { levelOf } from '../ui/status';
 import { HOLO } from './hologram/theme';
@@ -40,7 +41,7 @@ function Halo({ u, level, holo }: { u: Placed; level: 'critique' | 'attention'; 
 }
 
 export function Unit({ u }: { u: Placed }) {
-  const r = useApp((s) => s.result?.nodes[u.id]), node = useApp((s) => s.fs.nodes.find((n) => n.id === u.id)), sel = useApp((s) => s.selected?.kind === 'node' && s.selected.id === u.id), select = useApp((s) => s.select), holo = useScene((s) => s.holo);
+  const r = useApp((s) => s.result?.nodes[u.id]), node = useApp((s) => s.fs.nodes.find((n) => n.id === u.id)), sel = useApp((s) => s.selected?.kind === 'node' && s.selected.id === u.id), select = useApp((s) => s.select), holo = useScene((s) => s.holo), noted = useJarvis((s) => (s.notice?.signal.unitId === u.id ? s.notice.signal.level : null));
   if (!node) return null;
   const level = levelOf(r);
   return (
@@ -49,7 +50,7 @@ export function Unit({ u }: { u: Placed }) {
       {/* Volume invisible : cible de clic plus large que les pièces */}
       <mesh position={[0, u.geo.h / 2, 0]} scale={[u.geo.w, u.geo.h, u.geo.d]} visible={false}><boxGeometry /></mesh>
       {sel && !holo && <mesh position={[0, 0.025, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[Math.hypot(u.geo.w, u.geo.d) / 2, Math.hypot(u.geo.w, u.geo.d) / 2 + 0.1, 64]} /><meshBasicMaterial color="#1f6fd0" /></mesh>}
-      {level !== 'nominal' && <Halo u={u} level={level} holo={holo} />}
+      {(level !== 'nominal' || noted) && <Halo u={u} level={level !== 'nominal' ? level : (noted ?? 'attention')} holo={holo} />}
     </group>
   );
 }

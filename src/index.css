@@ -132,3 +132,10 @@
 @keyframes jspin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .jcall.run svg { animation: none; } }
 .jmode { color: var(--jsoft); font-size: 12.5px; }
+.orb { position: relative; touch-action: none; user-select: none; } .orb i, .orb span { grid-area: 1 / 1; } .orb span { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--jacc); opacity: 0; } .orb.listening span { opacity: .8; } .orb.listening i { background: var(--jacc); } .orb.busy i { border-top-color: transparent; animation: jspin .9s linear infinite; } .orb.speaking i { animation: jpulse .7s ease-in-out infinite alternate; }
+.jheard { background: var(--jbg); padding: 7px 12px; border-radius: 6px; box-shadow: 0 0 0 1px var(--jline), 0 6px 20px #0b1a2a26; max-width: 340px; } .jpad { padding: 0 14px 8px; }
+.jpanel form button.on { background: var(--jacc); color: var(--jbg); }
+.jset { padding: 9px 14px; border-bottom: 1px solid var(--jline); display: flex; flex-direction: column; gap: 5px; } .jset label { display: flex; align-items: center; gap: 8px; } .jset p { color: var(--jsoft); font-size: 12.5px; line-height: 1.35; }
+.jalert { flex: none; width: 372px; max-width: calc(100vw - 28px); background: var(--jbg); border-radius: 8px; padding: 8px 8px 11px 14px; box-shadow: 0 0 0 1px var(--jwarn), 0 8px 26px #0b1a2a2e; line-height: 1.4; } .jalert.critique { box-shadow: 0 0 0 1px var(--jcrit), 0 8px 26px #0b1a2a2e; } .jalert header { display: flex; align-items: center; gap: 7px; } .jalert header svg { color: var(--jwarn); } .jalert.critique header > svg { color: var(--jcrit); } .jalert header .icon svg { color: var(--jsoft); } .jalert b { font: 600 15px var(--cond); } .jalert p { padding-right: 8px; } .jalert .soft { color: var(--jsoft); font-size: 13px; margin-top: 3px; } .jalert .jask { flex-wrap: wrap; } .jalert .jask button { display: inline-flex; align-items: center; gap: 5px; text-align: left; }
+@keyframes jpulse { to { box-shadow: 0 0 18px var(--jacc); } }
+@media (prefers-reduced-motion: reduce) { .orb i { animation: none !important; } }
