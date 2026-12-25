@@ -90,7 +90,8 @@
 
 @media (max-width: 1180px) { .tool span { display: none; } .work { grid-template-columns: 168px minmax(0, 1fr) 320px; } .work.usine { grid-template-columns: minmax(0, 1fr) 320px; } .top > select { width: 200px; } }
 @media (max-width: 1180px) { .player .lbl { display: none; } .bar { gap: 12px; } }
-@media (max-width: 960px) { .top h1 { display: none; } .top { gap: 8px; } .work { grid-template-columns: 148px minmax(0, 1fr) 272px; } .work.usine { grid-template-columns: minmax(0, 1fr) 280px; } }
+@media (max-width: 700px) { .top h1 { display: none; } }
+@media (max-width: 960px) { .top select { width: 152px; } .top { gap: 8px; } .work { grid-template-columns: 148px minmax(0, 1fr) 272px; } .work.usine { grid-template-columns: minmax(0, 1fr) 280px; } }
 @media (max-width: 800px) {
   .player .lbl { display: inline; }
   body { overflow: auto; } .app { height: auto; min-height: 100%; grid-template-rows: auto auto auto; } .top { flex-wrap: wrap; gap: 8px; } .top > select { flex: 1; } .top .grow { display: none; }

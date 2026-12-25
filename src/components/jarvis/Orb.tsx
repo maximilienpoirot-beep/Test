@@ -16,7 +16,7 @@ export function Orb() {
   }, [listening]);
   const release = () => { clearTimeout(timer.current); if (held.current) stopListening(); };
   return (
-    <button type="button" className={`orb ${listening ? 'listening' : busy ? 'busy' : speaking ? 'speaking' : ''}`} aria-expanded={open} aria-label={listening ? 'Écoute en cours' : 'Copilote J.A.R.V.I.S.'} title="Clic : ouvrir le copilote. Appui maintenu, ou touche V : parler."
+    <button type="button" className={`orb ${listening ? 'listening' : busy ? 'busy' : speaking ? 'speaking' : ''}`} aria-expanded={open} aria-label={listening ? 'Écoute en cours' : 'Copilote Gibbs'} title="Clic : ouvrir le copilote. Appui maintenu, ou touche V : parler."
       onPointerDown={(e) => { if (e.button) return; e.currentTarget.setPointerCapture(e.pointerId); held.current = false; timer.current = setTimeout(() => { held.current = true; startListening(); }, HOLD); }}
       onPointerUp={release} onPointerCancel={release} onContextMenu={(e) => e.preventDefault()}
       onClick={() => { if (!held.current) useJarvis.getState().setOpen(!open); held.current = false; }}><span ref={ring} /><i /></button>

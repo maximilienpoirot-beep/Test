@@ -50,8 +50,8 @@ export function JarvisConsole() {
       {hands && <HandPanel onClose={() => setHands(false)} />}
       <AlertToast />
       {open && (
-        <section className="jpanel" aria-label="Copilote J.A.R.V.I.S.">
-          <header><b>J.A.R.V.I.S.</b>{online !== null && <span className="jmode" title={online ? 'Les demandes libres passent par le proxy local, puis par l\'API Anthropic' : 'Les commandes courantes sont traitées sur cette machine. Pour les demandes libres : voir .env.example'}>{online ? 'IA connectée' : 'Mode local (sans clé API)'}</span>}<span className="grow" />
+        <section className="jpanel" aria-label="Copilote Gibbs">
+          <header><b>Gibbs</b>{online !== null && <span className="jmode" title={online ? 'Les demandes libres passent par le proxy local, puis par l\'API Anthropic' : 'Les commandes courantes sont traitées sur cette machine. Pour les demandes libres : voir .env.example'}>{online ? 'IA connectée' : 'Mode local (sans clé API)'}</span>}<span className="grow" />
             <button type="button" className="icon" aria-pressed={muted} aria-label={muted ? 'Activer la voix' : 'Couper la voix'} title={muted ? 'Activer la voix' : 'Couper la voix'} onClick={() => useJarvis.getState().setPrefs({ muted: !muted })}>{muted ? <VolumeX size={16} /> : <Volume2 size={16} />}</button>
             <button type="button" className="icon" aria-expanded={set} aria-label="Réglages du copilote" title="Réglages" onClick={() => setSet(!set)}><Settings2 size={16} /></button>
             <button type="button" className="icon" aria-label="Fermer le copilote" onClick={() => setOpen(false)}><X size={16} /></button></header>

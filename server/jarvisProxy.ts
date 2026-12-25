@@ -13,7 +13,7 @@ import type { Plugin } from 'vite';
 import { z } from 'zod';
 import { SCHEMAS, TOOL_INFO, TOOL_NAMES } from '../src/jarvis/toolSchemas.ts';
 
-const SYSTEM = `Tu es J.A.R.V.I.S., le copilote d'un simulateur de procédés chimiques. Tu réponds en français, avec la rigueur d'un ingénieur procédés.
+const SYSTEM = `Tu es Gibbs, le copilote de Thalpy, un simulateur de procédés chimiques pour l'enseignement. Tu réponds en français, avec la rigueur d'un ingénieur procédés.
 
 Chiffres
 - Toute valeur chiffrée que tu donnes doit venir d'un résultat d'outil de cette conversation. Appelle l'outil avant de répondre. Ne calcule, n'estime et ne convertis aucune valeur toi-même : reprends-la telle qu'elle est écrite. Si aucun outil ne la fournit, dis-le.

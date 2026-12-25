@@ -21,7 +21,7 @@ const SET = 'passe|passer|mets|met|mettre|regle|regler|regles|fixe|fixer|change|
 const UNITS = allUnitKeys().map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length).join('|');
 const VALUE = `(-?\\d+(?:\\.\\d+)?)\\s*(${UNITS}|degres? celsius|metres? cubes?|metres? carres?)?`;
 const RE = {
-  polite: /^(?:(?:ok |dis )?jarvis )?(?:s il te plait |peux tu |pourrais tu |tu peux |est ce que tu peux |je veux |je voudrais )?/,
+  polite: /^(?:(?:ok |dis )?(?:gibbs?|gibs|guibs|gips|jarvis) )?(?:s il te plait |peux tu |pourrais tu |tu peux |est ce que tu peux |je veux |je voudrais )?/,
   abs: new RegExp(`^(?:${SET}|${UP}|${DOWN}) (.+?) (?:jusqu )?(?:a|au|=) ${VALUE}$`),
   rel: new RegExp(`^(${UP}|${DOWN}) (.+?) de ${VALUE}$`),
   option: new RegExp(`^(?:${SET}|bascule) (?:(.+?) )?en (co|contre)[ -]?courant$`),

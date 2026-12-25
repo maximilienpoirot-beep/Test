@@ -13,7 +13,7 @@ export function Header() {
   const save = async () => { const err = await saveFile(fileName(fs.name), JSON.stringify(fs, null, 2)); if (err) setNotice({ text: err, error: true }); };
   return (
     <header className="top">
-      <h1>Simulateur de procédés</h1>
+      <h1>Thalpy</h1>
       <select aria-label="Parcours guidé" value={presetId ?? ''} onChange={(e) => {
         if (e.target.value === '+') useProjects.getState().create();
         const p = PRESETS.find((x) => x.id === e.target.value); if (p) load(p.flowsheet, p.id);

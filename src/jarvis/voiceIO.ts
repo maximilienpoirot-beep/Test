@@ -32,7 +32,7 @@ export class WebSpeechInput implements SpeechInput {
   abort() { const r = this.rec; this.rec = null; if (r) { r.onresult = null; r.onerror = null; r.abort(); } }
 }
 
-const UNIT: [RegExp, string][] = [[/°C/g, 'degrés'], [/kmol\/h/g, 'kilomoles par heure'], [/kg\/h/g, 'kilogrammes par heure'], [/L\/min/g, 'litres par minute'], [/W\/m²\/K/g, 'watts par mètre carré et par kelvin'], [/kW\/K/g, 'kilowatts par kelvin'], [/K\/min/g, 'kelvins par minute'], [/kW\b/g, 'kilowatts'], [/m³/g, 'mètres cubes'], [/m²/g, 'mètres carrés'], [/m\/s/g, 'mètres par seconde'], [/mbar\b/g, 'millibars'], [/(\d) K(?![\p{L}\d-])/gu, '$1 kelvins'], [/(\d) s(?![\p{L}\d])/gu, '$1 secondes'], [/J\.A\.R\.V\.I\.S\./g, 'Jarvis']];
+const UNIT: [RegExp, string][] = [[/°C/g, 'degrés'], [/kmol\/h/g, 'kilomoles par heure'], [/kg\/h/g, 'kilogrammes par heure'], [/L\/min/g, 'litres par minute'], [/W\/m²\/K/g, 'watts par mètre carré et par kelvin'], [/kW\/K/g, 'kilowatts par kelvin'], [/K\/min/g, 'kelvins par minute'], [/kW\b/g, 'kilowatts'], [/m³/g, 'mètres cubes'], [/m²/g, 'mètres carrés'], [/m\/s/g, 'mètres par seconde'], [/mbar\b/g, 'millibars'], [/(\d) K(?![\p{L}\d-])/gu, '$1 kelvins'], [/(\d) s(?![\p{L}\d])/gu, '$1 secondes']];
 /** Texte prononçable : flèches, exposants et unités en toutes lettres. Les chiffres ne changent pas. */
 export function speakable(t: string): string {
   let s = t.replace(/[\u202f\u00a0]/g, ' ').replace(/\s?·\s?10([⁻]?)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (_, m: string, e: string) => ` fois 10 puissance ${m ? 'moins ' : ''}${e.replace(/./g, (c) => String('⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)))}`).replace(/ → /g, ' passe à ').replace(/ · /g, ', ').replace(/[«»*_`#]/g, '');

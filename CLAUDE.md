@@ -1,4 +1,4 @@
-# Simulateur de procédés 3D
+# Thalpy, simulateur de procédés 3D
 
 Application web (Vite + React + TypeScript strict) : schéma de procédé 2D et usine 3D pilotés par un moteur de calcul.
 Le dépôt héberge aussi deux pages indépendantes, **à ne pas modifier** pour le simulateur : l'app météo (`index.html`, `css/`, `js/`, `vendor/`, servie par GitHub Pages depuis la racine) et `bulleville/`.
@@ -30,7 +30,8 @@ Le dépôt héberge aussi deux pages indépendantes, **à ne pas modifier** pour
 - `store/study.ts` : `signature` détecte ce qui périme une courbe ; `prepare` remplit la fenêtre sans l'ouvrir (utilisé par `src/jarvis/studyTools.ts`). Les versions retenues ne durent que la session et ne se remettent que dans leur procédé d'origine.
 - Une courbe par grandeur, jamais deux axes verticaux.
 
-## Copilote J.A.R.V.I.S.
+## Copilote Gibbs
+Nom affiché : Gibbs. Le code, la route `/api/jarvis` et les variables `JARVIS_*` gardent l'ancien nom de travail, qui ne doit jamais apparaître à l'écran.
 Couche optionnelle au-dessus du store : la supprimer ne doit rien casser. Sans clé, sans micro, sans webcam et hors ligne, le simulateur reste complet.
 - `src/jarvis/tools.ts` : seul point d'action, appelé par le parseur local comme par l'IA. Schémas dans `toolSchemas.ts` (Zod, partagés avec le proxy). Un écart de plus de 50 % à la valeur nominale demande une confirmation.
 - `localParser.ts` d'abord, `llmClient.ts` ensuite si le proxy a une clé (5 tours au plus). `numbers.ts` signale tout chiffre absent des résultats d'outils ; il n'est jamais lu à voix haute.

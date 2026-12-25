@@ -33,6 +33,7 @@ describe('parseur local français', () => {
     ['passe l\'échangeur en co-courant', 'hx', { unitId: 'E1', paramKey: 'config', value: 'co' }],
   ])('réglage : %s', (t, id, input) => expect(one(t, id)).toEqual({ name: 'update_unit_param', input }));
 
+  it.each(['Gibbs, passe la purge à 10 %', 'Dis Gibbs, passe la purge à 10 %', 'ok gibs passe la purge à 10 %'])('appel par son nom, même mal transcrit : %s', (t) => expect(one(t)).toEqual(one('passe la purge à 10 %')));
   it('variation relative : calculée sur la valeur actuelle, en SI', () => {
     const up = one('Augmente le reflux de 10 %', 'distillation'), down = one('baisse la pression du ballon de 0,2 bar', 'flash'), T = one('monte la température du caloporteur de 5 degrés', 'cstr');
     expect(up?.name === 'update_unit_param' && up.input.value).toBeCloseTo(2 * 1.1, 10);
